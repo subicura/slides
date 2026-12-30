@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지점 실적 합치기</title>
+<style>
+:root{
+  --ink:#17211c; --sub:#55635b; --line:#d5ddd8; --soft:#f1f5f2; --paper:#fff;
+  --go:#0b6345; --go-dark:#084a34; --warn:#9a3d00; --warn-bg:#fff5ea; --warn-line:#efc79f;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1120px;margin:0 auto;padding:28px 24px 72px}
+h1{font-size:17px;margin:0;font-weight:700}
+h2{font-size:18px;margin:0 0 10px;line-height:1.4}
+p{margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:7px 14px;border:1px solid #aebbb3;background:#fff;border-radius:6px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--soft)}
+button.primary{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+button.primary:hover{background:var(--go-dark)}
+button.big{min-height:52px;padding:10px 24px;font-size:18px}
+button.plain{border-color:transparent;background:none;color:var(--go);text-decoration:underline;text-underline-offset:3px;padding:7px 8px}
+button.plain:hover{background:var(--soft)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,.scroll:focus-visible{outline:3px solid #e39a3b;outline-offset:2px}
+select{min-height:40px;padding:6px 8px;border:1px solid #aebbb3;border-radius:6px;background:#fff;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sub{color:var(--sub)}
+.small{font-size:14px}
+
+.drop{border:2px dashed #93a69b;border-radius:10px;background:var(--soft);padding:64px 24px;text-align:center}
+.drop strong{display:block;font-size:26px;line-height:1.35;margin-bottom:8px}
+.drop .row{justify-content:center;margin-top:24px}
+.expect{margin-top:28px}
+.expect ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.expect li{border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+body.over::after{content:"여기에 놓으세요";position:fixed;inset:0;background:rgba(11,99,69,.92);color:#fff;font-size:32px;font-weight:700;display:grid;place-items:center;z-index:9}
+
+.result{display:grid;grid-template-columns:1fr auto;gap:20px 32px;align-items:end;padding-bottom:24px;border-bottom:2px solid var(--ink)}
+.result .say{font-size:28px;font-weight:700;line-height:1.3}
+.result dl{display:flex;flex-wrap:wrap;gap:6px 32px;margin:14px 0 0}
+.result dt{font-size:14px;color:var(--sub)}
+.result dd{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.result .act{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+
+section{margin-top:28px}
+.ok{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 18px}
+.issues{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:8px;padding:16px 18px 6px}
+.issues h2{color:var(--warn)}
+.issues ul{list-style:none;margin:0;padding:0}
+.issues li{display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center;border-top:1px solid var(--warn-line);padding:12px 0}
+.issues li b{margin-right:6px}
+.issues li .row{justify-content:flex-end}
+.issues li>div{min-width:0}
+.issues li button{white-space:normal;text-align:left}
+.issues label{display:inline-flex;gap:6px;align-items:center}
+.done{margin-top:10px}
+
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:0}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:9px 14px;color:var(--sub)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--go)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font-size:14px;color:var(--sub);font-weight:600;white-space:nowrap}
+tbody th{font-weight:700;white-space:nowrap}
+.n{text-align:right;white-space:nowrap}
+tfoot th,tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+tr.miss td,tr.miss th{color:var(--warn);background:var(--warn-bg)}
+td.fn{white-space:nowrap}
+td.how{min-width:240px;font-size:14px;color:var(--sub)}
+td .plain{min-height:0;padding:0 4px;font-size:14px}
+.filter{padding:14px 0 6px}
+
+dialog{border:1px solid var(--line);border-radius:10px;padding:22px;width:min(420px,calc(100vw - 32px));color:var(--ink)}
+dialog::backdrop{background:rgba(23,33,28,.45)}
+textarea{width:100%;height:320px;border:1px solid #aebbb3;border-radius:6px;padding:10px;margin:12px 0;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;max-width:calc(100vw - 32px);z-index:10}
+#toast:empty{display:none}
+@media(max-width:720px){
+  main{padding:18px 16px 56px}
+  .drop{padding:36px 16px}.drop strong{font-size:22px}
+  .result{grid-template-columns:1fr}.result .say{font-size:24px}
+  .issues li{grid-template-columns:1fr}.issues li .row{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>지점 실적 합치기</h1>
+    <div class="row" id="tools"></div>
+  </header>
+  <div id="app"></div>
+</main>
+<input type="file" id="pickFiles" multiple accept=".xlsx,.xlsm,.xls" hidden aria-label="지점 엑셀 파일">
+<input type="file" id="pickDir" webkitdirectory hidden aria-label="지점 엑셀 폴더">
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT">지점 목록</h2>
+  <p class="small sub">한 줄에 한 지점씩 적으세요. 이 순서대로 합치고, 파일이 안 온 지점을 알려 줍니다.</p>
+  <textarea id="dlgList" aria-label="지점 목록" spellcheck="false"></textarea>
+  <div class="row"><button class="primary" id="dlgSave">저장</button><button id="dlgCancel">취소</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ───────── 설정 ───────── */
+const DEFAULT_BRANCHES = ['강남점','광주점','대구점','대전점','부산점','수원점','울산점','인천점','잠실점','전주점','제주점','종로점'];
+const FIELDS = {date:'날짜', item:'품목', qty:'수량', price:'단가', amount:'금액'};
+const NAMES = {
+  date:['날짜','일자','판매일','판매일자','거래일','거래일자','매출일','매출일자'],
+  item:['품목','품목명','상품','상품명','품명','제품','제품명'],
+  qty:['수량','판매수량','판매량','매출수량'],
+  price:['단가','판매단가','판매가','가격'],
+  amount:['금액','매출액','매출','매출금액','판매금액','판매액']
+};
+const store = {
+  get(k,d){ try{ const v=JSON.parse(localStorage.getItem('merge.'+k)); return v??d }catch{ return d } },
+  set(k,v){ try{ localStorage.setItem('merge.'+k,JSON.stringify(v)) }catch{} }
+};
+let branches = store.get('branches', DEFAULT_BRANCHES);
+let mappings = store.get('mappings', {});
+let files = [];            // {id,name,mtime,error,sheet,otherSheets,branchOverride}
+let confirmed = new Set(); // 확인했다고 표시한 항목
+let tab = 'files', filter = '', seq = 0;
+
+/* ───────── 엑셀 읽기 ───────── */
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf);
+  if(buf.byteLength>4 && dv.getUint32(0)===0xD0CF11E0) throw Error('옛 형식(.xls)이거나 암호가 걸린 파일입니다. 엑셀에서 열어 암호 없이 .xlsx로 저장한 뒤 다시 넣어 주세요.');
+  let e=buf.byteLength-22; const stop=Math.max(0,e-65535);
+  while(e>=stop && dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<stop) throw Error('엑셀 파일로 읽을 수 없습니다. 파일이 깨졌는지 확인해 주세요.');
+  const count=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  const map=new Map(), td=new TextDecoder();
+  for(let i=0;i<count;i++){
+    const method=dv.getUint16(p+10,true), size=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    map.set(td.decode(u8.subarray(p+46,p+46+nl)),{method,size,off});
+    p+=46+nl+xl+cl;
+  }
+  return async name=>{
+    const f=map.get(name); if(!f) return null;
+    const start=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);
+    const raw=u8.subarray(start,start+f.size);
+    const text = f.method===0 ? td.decode(raw)
+      : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    return new DOMParser().parseFromString(text,'application/xml');
+  };
+}
+const els=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+const richText=n=>els(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+const colNo=ref=>{ let n=0; for(const c of ref){ const k=c.charCodeAt(0)-64; if(k<1||k>26) break; n=n*26+k } return n-1 };
+
+async function readBook(buf){
+  const read=await unzip(buf);
+  const wb=await read('xl/workbook.xml');
+  if(!wb) throw Error('엑셀 파일로 읽을 수 없습니다. 엑셀에서 .xlsx로 다시 저장해 주세요.');
+  const rels=new Map(els(await read('xl/_rels/workbook.xml.rels'),'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+  const ss=await read('xl/sharedStrings.xml');
+  const strings=ss?els(ss,'si').map(richText):[];
+  const d1904=['1','true'].includes(els(wb,'workbookPr')[0]?.getAttribute('date1904'));
+  const out=[];
+  for(const s of els(wb,'sheet')){
+    if((s.getAttribute('state')||'visible')!=='visible') continue;
+    const id=[...s.attributes].find(a=>a.localName==='id'&&a.name!=='id')?.value;
+    const target=rels.get(id); if(!target) continue;
+    const doc=await read(target.startsWith('/')?target.slice(1):'xl/'+target); if(!doc) continue;
+    const rows=[]; let last=0;
+    for(const r of els(doc,'row')){
+      const no=+r.getAttribute('r')||last+1; last=no;
+      const cells=[]; let c=-1;
+      for(const el of els(r,'c')){
+        const ref=el.getAttribute('r'); c=ref?colNo(ref):c+1;
+        const t=el.getAttribute('t'), v=els(el,'v')[0]?.textContent;
+        let val=null;
+        if(t==='inlineStr') val=richText(el);
+        else if(t==='s') val=strings[+v]??null;
+        else if(t==='str'||t==='d') val=v??null;
+        else if(t==='e') val=v||'#오류';
+        else if(t==='b') val=v==='1'?'TRUE':'FALSE';
+        else if(v!=null&&v!=='') val=Number(v);
+        else if(els(el,'f').length) val='계산값 없는 수식';
+        cells[c]=typeof val==='string'?val.normalize('NFC'):val;
+      }
+      rows.push({no,cells,hidden:['1','true'].includes(r.getAttribute('hidden'))});
+    }
+    // 세로로 병합된 칸은 아래 줄에도 같은 값을 채운다
+    const byNo=new Map(rows.map(r=>[r.no,r]));
+    for(const m of els(doc,'mergeCell')){
+      const [a,b]=m.getAttribute('ref').split(':'); if(!b) continue;
+      const c=colNo(a), r1=+a.replace(/\D/g,''), r2=+b.replace(/\D/g,''), v=byNo.get(r1)?.cells[c];
+      if(v!=null) for(let r=r1+1;r<=r2;r++){ const row=byNo.get(r); if(row) row.cells[c]=v }
+    }
+    out.push({name:s.getAttribute('name'),rows,d1904});
+  }
+  return out;
+}
+
+/* ───────── 값 해석 ───────── */
+const blank=v=>v==null||String(v).trim()==='';
+const squash=v=>String(v??'').replace(/\s+/g,'');
+const josa=(w,a,b)=>{ const c=String(w).charCodeAt(String(w).length-1); return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b) };
+const headKey=v=>squash(v).replace(/[(（\[].*?[)）\]]/g,'');
+const DAY=864e5;
+const mkDay=(y,m,d)=>{ const t=Date.UTC(y,m-1,d), x=new Date(t); return x.getUTCMonth()===m-1&&x.getUTCDate()===d ? t/DAY : null };
+const ymd=n=>{ const d=new Date(n*DAY); return [d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()] };
+const iso=n=>new Date(n*DAY).toISOString().slice(0,10);
+const md=n=>{ const [,m,d]=ymd(n); return `${m}/${d}` };
+const weekOf=n=>n-((n+3)%7); // 월요일
+const won=n=>Math.round(n*100)/100;
+const fmt=n=>won(n).toLocaleString('ko-KR');
+
+function parseNum(v){
+  if(typeof v==='number') return Number.isFinite(v)?v:null;
+  let s=squash(v).replace(/[,₩￦\\원개]/g,''); if(!s) return null;
+  const neg=/^\(.*\)$/.test(s)||/^[△▲]/.test(s); s=s.replace(/[()△▲]/g,'').replace(/^−/,'-');
+  if(!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  return neg?-Number(s):Number(s);
+}
+/* 돌려주는 값: {day} | {m,d}(연도 없음) | null */
+function parseDate(v,d1904){
+  if(typeof v==='number'){
+    if(v>=19000101&&v<=21001231) v=String(v);
+    else return v>=30000&&v<80000 ? {day:Math.floor(v)-25569+(d1904?1462:0)} : null;
+  }
+  const s=String(v).trim().replace(/\s*[(（][일월화수목금토](요일)?[)）]\s*/,'').replace(/[T\s]+\d{1,2}:\d{2}.*$/,'');
+  let m;
+  const day=(y,mo,d)=>{ const n=mkDay(y<100?2000+ +y:+y,+mo,+d); return n==null?null:{day:n} };
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})$/)) return day(m[1],m[2],m[3]);
+  if(m=s.match(/^(\d{4}|\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?$/)) return day(m[1],m[2],m[3]);
+  if(m=s.match(/^(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?$/)) return mkDay(2024,+m[1],+m[2])==null?null:{m:+m[1],d:+m[2]};
+  return null;
+}
+function nearestYear(md_,ref){
+  const y=ymd(ref)[0]; let best=null;
+  for(const k of [y-1,y,y+1]){ const n=mkDay(k,md_.m,md_.d); if(n!=null&&(best==null||Math.abs(n-ref)<Math.abs(best-ref))) best=n }
+  return best;
+}
+
+/* 제목 줄 찾기 */
+function findHeader(sheet){
+  let best=null;
+  for(const r of sheet.rows.slice(0,30)){
+    const cols={}; let score=0;
+    r.cells.forEach((v,c)=>{ if(typeof v!=='string') return; const k=headKey(v); for(const f in NAMES) if(NAMES[f].includes(k)) (cols[f]??=[]).push(c) });
+    score=Object.keys(cols).length;
+    if(score>=2&&(!best||score>best.score)) best={row:r,cols,score};
+  }
+  if(!best) return null;
+  const heads=[...best.row.cells].map((v,c)=>({c,t:String(v??'').trim()})).filter(h=>h.t);
+  const sig=heads.map(h=>h.c+':'+h.t).join('|'), saved=mappings[sig]||{};
+  const map={}, missing=[];
+  for(const f in FIELDS){
+    if(saved[f]!=null) map[f]=saved[f];
+    else if(best.cols[f]?.length===1) map[f]=best.cols[f][0];
+    else missing.push(f);
+  }
+  return {no:best.row.no,heads,sig,map,missing,merged:heads.some(h=>['지점','지점명'].includes(headKey(h.t)))};
+}
+
+const TOTAL=/^(총?합계|총계|계|total|grandtotal|sum)$/i, SUBTOTAL=/(합계|소계|총계|누계|subtotal)$/i;
+
+/* 한 파일을 줄 단위로 해석. ref = 연도가 없는 날짜를 맞출 기준일 */
+function interpret(f,ref){
+  const h=f.head, s=f.sheet, out={rows:[],bad:[],notes:[],totals:[],mismatch:[],full:[]};
+  const get=(r,k)=>h.map[k]===-1?undefined:r.cells[h.map[k]];
+  let noYear=0,textNum=0,textDate=0,hidden=0,sub=0; const years=new Set();
+  let run={q:0,a:0}, all={q:0,a:0};
+  for(const r of s.rows){
+    if(r.no<=h.no||!r.cells.some(v=>!blank(v))) continue;
+    const v={}; for(const k in FIELDS) v[k]=get(r,k);
+    if(Object.values(v).every(blank)) continue;
+    if(NAMES.item.includes(headKey(v.item))&&NAMES.date.includes(headKey(v.date))) continue; // 되풀이된 제목 줄
+    const label=[v.date,v.item,r.cells.find(x=>!blank(x))].filter(x=>typeof x==='string').map(squash);
+    if(label.some(x=>TOTAL.test(x)||SUBTOTAL.test(x))){
+      const q=parseNum(v.qty), a=parseNum(v.amount);
+      const hit=t=>(q==null||Math.abs(q-t.q)<.01)&&(a==null||Math.abs(a-t.a)<1);
+      if(label.some(x=>TOTAL.test(x))){
+        if(q!=null||a!=null){
+          if(hit(all)||hit(run)) out.totals.push(r.no);
+          else out.mismatch.push({no:r.no,q,a,cq:all.q,ca:all.a});
+        }
+      } else sub++;
+      run={q:0,a:0}; continue;
+    }
+    if(r.hidden) hidden++;
+    const why=[];
+    let day=null, d=blank(v.date)?null:parseDate(v.date,s.d1904);
+    if(!d) why.push(blank(v.date)?'날짜가 비어 있음':`날짜 “${v.date}”`);
+    else if(d.day!=null){ day=d.day; out.full.push(day); if(typeof v.date==='string') textDate++ }
+    else { day=nearestYear(d,ref); noYear++; years.add(ymd(day)[0]) }
+    const item=String(v.item??'').trim().replace(/\s+/g,' ');
+    if(!item) why.push('품목이 비어 있음');
+    const num={};
+    for(const k of ['qty','price','amount']){
+      if(h.map[k]===-1){ num[k]=null; continue }
+      num[k]=blank(v[k])?null:parseNum(v[k]);
+      if(num[k]!=null&&typeof v[k]==='string') textNum++;
+      if(num[k]==null&&!(k==='amount'&&blank(v[k]))) why.push(blank(v[k])?josa(FIELDS[k],'이','가')+' 비어 있음':`${FIELDS[k]} “${v[k]}”`);
+    }
+    if(why.length){ out.bad.push({no:r.no,why}); continue }
+    let {qty,price,amount}=num, filled=false;
+    if(price==null&&amount!=null) price=qty?won(amount/qty):0;
+    if(amount==null&&price!=null){ amount=won(qty*price); filled=h.map.amount!==-1 }
+    if(amount==null){ out.bad.push({no:r.no,why:['단가와 금액이 모두 없음']}); continue }
+    out.rows.push({no:r.no,day,item,qty,price,amount,filled});
+    for(const t of [run,all]){ t.q+=qty; t.a+=amount }
+  }
+  if(h.no>1) out.notes.push(`위쪽 ${h.no-1}줄은 제목이라 건너뜀`);
+  const renamed=Object.keys(FIELDS).filter(k=>h.map[k]>=0).map(k=>[h.heads.find(x=>x.c===h.map[k])?.t,FIELDS[k]]).filter(([a,b])=>headKey(a)!==b);
+  if(renamed.length) out.notes.push('열 이름 맞춤: '+renamed.map(([a,b])=>`${a}→${b}`).join(', '));
+  if(Object.keys(FIELDS).some((k,i,a)=>i&&h.map[k]>=0&&h.map[a[i-1]]>h.map[k])) out.notes.push('열 순서 맞춤');
+  if(noYear) out.notes.push(`연도 없는 날짜를 ${[...years].join(', ')}년으로 읽음`);
+  if(textDate) out.notes.push('글자로 된 날짜를 날짜로 바꿈');
+  if(textNum) out.notes.push('글자로 된 숫자를 숫자로 바꿈');
+  if(out.totals.length) out.notes.push('합계 줄은 빼고 합침 (합계 일치)');
+  if(out.mismatch.length) out.notes.push('합계 줄은 빼고 합침 (합계 불일치)');
+  if(sub) out.notes.push(`소계 ${sub}줄은 빼고 합침`);
+  if(hidden) out.notes.push(`숨긴 줄 ${hidden}개도 합침`);
+  const used=new Set(Object.values(h.map)), extra=h.heads.filter(x=>!used.has(x.c)).map(x=>x.t);
+  if(extra.length) out.notes.push('합치지 않은 열: '+extra.join(', '));
+  return out;
+}
+
+const tokens=s=>String(s).normalize('NFC').split(/[_\s\-().,\[\]]+/).filter(Boolean);
+function knownIn(text){
+  for(const t of tokens(text)) for(const k of [t,t+'점']) if(branches.includes(k)) return k;
+  return [...branches].sort((a,b)=>b.length-a.length).find(b=>{ const i=text.indexOf(b); return i>=0&&!/[가-힣]/.test(text[i-1]||'') })||null;
+}
+function branchOf(f){
+  if(f.branchOverride) return f.branchOverride;
+  const stem=f.name.replace(/\.[^.]+$/,'');
+  return knownIn(stem)||f.titles.map(knownIn).find(Boolean)||tokens(stem).find(t=>/.점$/.test(t))||stem;
+}
+
+/* ───────── 합치기와 검사 ───────── */
+const mode=(arr)=>{ const m=new Map(); let b=null; for(const x of arr){ m.set(x,(m.get(x)||0)+1); if(b==null||m.get(x)>m.get(b)) b=x } return {v:b,n:m.get(b)||0,all:m} };
+const span=(a,b)=>a===b?md(a):`${md(a)}~${md(b)}`;
+const lines=a=>a.slice(0,5).map(n=>n+'행').join(', ')+(a.length>5?` 외 ${a.length-5}줄`:'');
+const range=rows=>rows.reduce(([a,b],r)=>[Math.min(a,r.day),Math.max(b,r.day)],[Infinity,-Infinity]);
+
+function compute(){
+  const issues=[]; // {key,who,text,ok(확인 버튼 글자),actions}
+  const add=(who,text,o={})=>issues.push({key:who+'|'+text+'|'+(o.file?.id??''),who,text,...o});
+  const usable=[];
+  for(const f of files){
+    f.head=null; f.res=null; f.use=false; f.titles=[];
+    if(!f.error&&f.sheets){
+      const c=f.sheets.map(s=>({s,h:findHeader(s)})).filter(x=>x.h);
+      const pick=c.find(x=>squash(x.s.name)==='주간실적')||c[0];
+      if(pick){ f.sheet=pick.s; f.head=pick.h; f.titles=pick.s.rows.filter(r=>r.no<pick.h.no).flatMap(r=>r.cells.filter(v=>typeof v==='string')); f.other=c.filter(x=>x!==pick).map(x=>x.s.name) }
+    }
+    f.branch=branchOf(f);
+    if(f.error) add(f.branch,f.error,{file:f,drop:true});
+    else if(!f.head) add(f.branch,`${f.name}: 날짜, 품목, 수량이 적힌 제목 줄을 찾지 못해 합치지 않았습니다.`,{file:f,drop:true});
+    else if(f.head.missing.length) add(f.branch,`${f.head.missing.map(k=>FIELDS[k]).join(', ')} 열이 어느 것인지 골라 주세요. 고를 때까지 이 파일은 합치지 않습니다. 한 번 고르면 다음부터 기억합니다.`,{file:f,drop:true,map:true});
+    else usable.push(f);
+  }
+  // 연도 기준일: 연도가 적힌 날짜들의 가운데 값
+  const full=usable.flatMap(f=>interpret(f,0).full).sort((a,b)=>a-b);
+  for(const f of usable){
+    f.res=interpret(f, full.length?full[full.length>>1]:Math.floor(f.mtime/DAY));
+    f.week=f.res.rows.length?mode(f.res.rows.map(r=>weekOf(r.day))).v:null;
+  }
+  // 같은 지점 파일이 여럿
+  const by=new Map(); for(const f of usable) (by.get(f.branch)||by.set(f.branch,[]).get(f.branch)).push(f);
+  const dups=[...by.values()].filter(g=>g.length>1);
+  const weeks=[...new Set(usable.map(f=>f.week).filter(w=>w!=null))].sort((a,b)=>a-b);
+  if(dups.some(g=>new Set(g.map(f=>f.week)).size>1)){
+    add('여러 주',`${weeks.length}주치 파일이 섞여 있습니다. 합칠 주를 고르면 나머지는 뺍니다.`,{weeks:weeks.map(w=>{ const g=usable.filter(f=>f.week===w); return {w,label:`${span(...range(g.flatMap(f=>f.res.rows)))} (${g.length}개)`} })});
+  }
+  for(const g of by.values()) if(g.length===1) g[0].use=true;
+  for(const g of dups) if(new Set(g.map(f=>f.week)).size===1)
+    add(g[0].branch,`파일이 ${g.length}개입니다. 쓸 파일을 고를 때까지 이 지점은 합치지 않습니다.`,{choose:g});
+
+  const act=usable.filter(f=>f.use), rowsAll=act.flatMap(f=>f.res.rows);
+  // 품목 띄어쓰기 통일
+  const spell=new Map(); for(const r of rowsAll){ const k=squash(r.item).toLowerCase(); (spell.get(k)||spell.set(k,[]).get(k)).push(r.item) }
+  for(const [k,v] of spell) spell.set(k,mode(v).v);
+  for(const f of act){ let ch=new Set(); for(const r of f.res.rows){ const n=spell.get(squash(r.item).toLowerCase()); if(n!==r.item){ ch.add(`${r.item}→${n}`); r.item=n } } if(ch.size) f.res.notes.push('품목 이름 맞춤: '+[...ch].join(', ')) }
+
+  const week=rowsAll.length?mode(rowsAll.map(r=>weekOf(r.day))).v:null;
+  const inWeek=rowsAll.filter(r=>weekOf(r.day)===week);
+  const wr=inWeek.length?range(inWeek):null;
+  const prices=new Map(), sellers=new Map(), days=new Map();
+  for(const f of act) for(const r of f.res.rows){
+    (prices.get(r.item)||prices.set(r.item,[]).get(r.item)).push(r.price);
+    (sellers.get(r.item)||sellers.set(r.item,new Set()).get(r.item)).add(f);
+    (days.get(r.day)||days.set(r.day,new Set()).get(r.day)).add(f);
+  }
+  for(const b of branches) if(!files.some(f=>f.branch===b)) add(b,'파일이 없습니다.',{ok:'이번 주는 없이 진행'});
+  for(const f of act){
+    const R=f.res, w=f.branch;
+    if(!branches.includes(w)) add(w,`${f.name} 파일의 지점이 목록에 없습니다. 일단 “${w}” 이름으로 합쳤습니다.`,{file:f,assign:true,drop:true});
+    const t=f.titles.map(knownIn).find(Boolean);
+    if(t&&t!==w) add(w,`파일 안 제목에는 “${t}”이라고 적혀 있습니다. 지점이 맞는지 봐 주세요.`,{file:f,ok:'맞음',drop:true});
+    if(f.other.length) add(w,`실적 표가 있는 시트가 여러 개입니다. “${f.sheet.name}” 시트만 합쳤습니다. 안 합친 시트: ${f.other.join(', ')}`,{file:f,ok:'맞음'});
+    if(!R.rows.length&&!R.bad.length) add(w,'파일에 실적이 한 줄도 없습니다.',{file:f,ok:'맞음'});
+    for(const b of R.bad) add(w,`${b.no}행을 읽지 못해 빼고 합쳤습니다: ${b.why.join(', ')}`,{file:f,ok:'빼고 진행'});
+    for(const m of R.mismatch){
+      const p=[]; if(m.a!=null&&Math.abs(m.a-m.ca)>=1) p.push(`금액 ${fmt(m.a)} (실제로 더하면 ${fmt(m.ca)})`); if(m.q!=null&&Math.abs(m.q-m.cq)>=.01) p.push(`수량 ${fmt(m.q)} (실제로 더하면 ${fmt(m.cq)})`);
+      add(w,`${m.no}행 합계가 맞지 않습니다: ${p.join(', ')}`,{file:f,ok:'더한 값으로 진행'});
+    }
+    const off=R.rows.filter(r=>weekOf(r.day)!==week);
+    if(off.length) add(w,`다른 주 날짜(${(([a,b])=>ymd(a)[0]!==ymd(wr[0])[0]?(a===b?iso(a):iso(a)+'~'+iso(b)):span(a,b))(range(off))})가 ${off.length}줄 있습니다: ${lines(off.map(r=>r.no))}. 다른 지점은 ${span(...wr)}입니다.`,{file:f,ok:'맞음',drop:true});
+    else if(act.length>2&&R.rows.length){
+      const gone=[...days].filter(([d,s])=>weekOf(d)===week&&s.size>act.length/2&&!s.has(f)).map(([d])=>d).sort((a,b)=>a-b);
+      if(gone.length) add(w,`${gone.map(md).join(', ')} 실적이 없습니다.`,{file:f,ok:'맞음'});
+    }
+    const seen=new Map();
+    for(const r of R.rows){
+      if(r.filled) add(w,`${r.no}행 ${r.item}: 금액이 비어 있어 수량 × 단가로 채웠습니다(${fmt(r.amount)}원).`,{file:f,ok:'맞음'});
+      else if(Math.abs(r.qty*r.price-r.amount)>=1&&f.head.map.price!==-1) add(w,`${r.no}행 ${r.item}: 금액은 ${fmt(r.amount)}인데 수량 ${fmt(r.qty)} × 단가 ${fmt(r.price)} = ${fmt(r.qty*r.price)}입니다.`,{file:f,ok:'적힌 금액이 맞음'});
+      const k=r.day+'|'+r.item; if(seen.has(k)) add(w,`${seen.get(k)}행과 ${r.no}행이 같은 날 같은 품목입니다(${md(r.day)} ${r.item}). 두 번 적었는지 봐 주세요.`,{file:f,ok:'둘 다 맞음'}); else seen.set(k,r.no);
+    }
+    for(const it of new Set(R.rows.map(r=>r.item))){
+      const p=mode(prices.get(it)), odd=R.rows.filter(r=>r.item===it&&r.price!==p.v);
+      if(sellers.get(it).size>1&&p.n>prices.get(it).length/2&&odd.length) add(w,`${it} 단가가 ${[...new Set(odd.map(r=>fmt(r.price)))].join(', ')}입니다(${lines(odd.map(r=>r.no))}). 다른 곳은 ${fmt(p.v)}입니다.`,{file:f,ok:'맞음'});
+      if(act.length>2&&sellers.get(it).size===1) add(w,`“${it}” 품목이 이 지점에만 있습니다. 이름을 잘못 적었는지 봐 주세요.`,{file:f,ok:'맞음'});
+    }
+  }
+  const pos=b=>{ const i=branches.indexOf(b); return i<0?999:i };
+  act.sort((a,b)=>pos(a.branch)-pos(b.branch)||a.branch.localeCompare(b.branch,'ko'));
+  const merged=act.flatMap(f=>f.res.rows.map(r=>({branch:f.branch,file:f.name,...r})));
+  const items=[...new Set(merged.map(r=>r.item))].sort((a,b)=>a.localeCompare(b,'ko'));
+  const sum=(rs,k)=>won(rs.reduce((t,r)=>t+r[k],0));
+  return {issues,act,merged,items,sum,range:merged.length?range(merged):null,open:issues.filter(i=>!confirmed.has(i.key)),done:issues.filter(i=>confirmed.has(i.key))};
+}
+
+/* ───────── 엑셀 쓰기 ───────── */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[i]=c } return b=>{ let c=~0; for(const x of b) c=t[(c^x)&255]^(c>>>8); return ~c>>>0 } })();
+function zip(entries){
+  const te=new TextEncoder(), parts=[], cen=[]; let off=0;
+  for(const [name,text] of entries){
+    const n=te.encode(name), d=te.encode(text), h=new DataView(new ArrayBuffer(30)), c=new DataView(new ArrayBuffer(46)), crc=CRC(d);
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x800,true); h.setUint16(12,0x21,true); h.setUint32(14,crc,true); h.setUint32(18,d.length,true); h.setUint32(22,d.length,true); h.setUint16(26,n.length,true);
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x800,true); c.setUint16(14,0x21,true); c.setUint32(16,crc,true); c.setUint32(20,d.length,true); c.setUint32(24,d.length,true); c.setUint16(28,n.length,true); c.setUint32(42,off,true);
+    parts.push(h,n,d); cen.push(c,n); off+=30+n.length+d.length;
+  }
+  const size=cen.reduce((t,x)=>t+x.byteLength,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,entries.length,true); e.setUint16(10,entries.length,true); e.setUint32(12,size,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const esc=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colName=i=>{ let s=''; for(i++;i;i=Math.floor((i-1)/26)) s=String.fromCharCode(65+(i-1)%26)+s; return s };
+/* 칸: 글자 | 숫자 | {v,s,f}  스타일 1=제목 2=날짜 3=숫자 4=굵은 숫자 5=굵은 글자 */
+function sheetXml(rows,widths,filterRef){
+  const body=rows.map((r,i)=>`<row r="${i+1}">`+r.map((c,j)=>{
+    if(c==null) return ''; const o=typeof c==='object'?c:{v:c}, ref=colName(j)+(i+1);
+    return typeof o.v==='number' ? `<c r="${ref}" s="${o.s??3}">${o.f?`<f>${esc(o.f)}</f>`:''}<v>${o.v}</v></c>`
+      : `<c r="${ref}" t="inlineStr" s="${o.s??0}"><is><t xml:space="preserve">${esc(o.v)}</t></is></c>`;
+  }).join('')+'</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${filterRef?`<autoFilter ref="${filterRef}"/>`:''}</worksheet>`;
+}
+function buildXlsx(m){
+  const H=a=>a.map(v=>({v,s:1})), N=m.merged.length+1;
+  const data=[H(['지점',...Object.values(FIELDS)]),...m.merged.map(r=>[r.branch,{v:r.day+25569,s:2},r.item,r.qty,r.price,r.amount])];
+  const D=c=>`합친자료!$${c}$2:$${c}$${N}`, k=m.items.length, last=m.act.length+1;
+  const sumRow=[H(['지점',...m.items,'금액 합계','수량 합계'])];
+  m.act.forEach((f,i)=>{
+    const R=i+2, rs=m.merged.filter(r=>r.branch===f.branch);
+    sumRow.push([f.branch,...m.items.map((it,j)=>({v:m.sum(rs.filter(r=>r.item===it),'amount'),f:`SUMIFS(${D('F')},${D('A')},$A${R},${D('C')},${colName(j+1)}$1)`})),
+      {v:m.sum(rs,'amount'),s:4,f:`SUMIFS(${D('F')},${D('A')},$A${R})`},{v:m.sum(rs,'qty'),s:4,f:`SUMIFS(${D('D')},${D('A')},$A${R})`}]);
+  });
+  const tot=j=>`SUM(${colName(j)}2:${colName(j)}${last})`;
+  sumRow.push([{v:'합계',s:5},...m.items.map((it,j)=>({v:m.sum(m.merged.filter(r=>r.item===it),'amount'),s:4,f:tot(j+1)})),{v:m.sum(m.merged,'amount'),s:4,f:tot(k+1)},{v:m.sum(m.merged,'qty'),s:4,f:tot(k+2)}]);
+  const sheets=[['합친자료',sheetXml(data,[12,13,16,10,12,14],`A1:F${N}`)],['지점별요약',sheetXml(sumRow,[12,...m.items.map(()=>14),16,12])]];
+  if(m.open.length) sheets.push(['확인할것',sheetXml([H(['지점','내용']),...m.open.map(i=>[i.who,i.text])],[14,110])]);
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', R='http://schemas.openxmlformats.org/officeDocument/2006/relationships', P='http://schemas.openxmlformats.org/package/2006/', M='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([
+    ['[Content_Types].xml',`${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${M}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${M}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${M}worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map(([n],i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${P}relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`${X}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3ECE7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x])
+  ]);
+}
+function outName(m){
+  const tails=m.act.map(f=>{ const s=f.name.replace(/\.[^.]+$/,''); return s.startsWith(f.branch)?s.slice(f.branch.length):null }).filter(Boolean);
+  const t=mode(tails);
+  return '전체'+(t.n>m.act.length/2?t.v:`_주간실적_${iso(m.range[0])}_${iso(m.range[1])}`)+'.xlsx';
+}
+function download(m){
+  const a=document.createElement('a'), name=outName(m); a.href=URL.createObjectURL(buildXlsx(m)); a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  toast(`${name} 파일을 내려받았습니다.`);
+}
+async function copy(m){
+  const c=v=>typeof v==='number'?v:String(v).replace(/[\t\r\n]+/g,' ').replace(/^([=+@-])/,"'$1");
+  const t=[['지점',...Object.values(FIELDS)],...m.merged.map(r=>[r.branch,iso(r.day),r.item,r.qty,r.price,r.amount].map((v,i)=>i===1?v:c(v)))].map(r=>r.join('\t')).join('\n');
+  try{ await navigator.clipboard.writeText(t) }
+  catch{ const x=document.createElement('textarea'); x.value=t; document.body.append(x); x.select(); const ok=document.execCommand('copy'); x.remove(); if(!ok) return toast('복사하지 못했습니다. 엑셀로 받아 주세요.') }
+  toast(`${m.merged.length}줄을 복사했습니다. 엑셀에 붙여 넣으세요.`);
+}
+
+/* ───────── 파일 넣기 ───────── */
+let busy=false;
+async function addFiles(list){
+  if(busy) return; busy=true; $('toast').textContent='';
+  let replaced=0, skipped=[], ignored=0;
+  try{
+    for(const file of list){
+      const name=file.name.normalize('NFC');
+      if(/^(~\$|\.)/.test(name)) continue;
+      if(!/\.(xlsx|xlsm|xls)$/i.test(name)){ ignored++; continue }
+      const f={id:++seq,name,mtime:file.lastModified};
+      try{
+        f.sheets=await readBook(await file.arrayBuffer());
+        const h=f.sheets.map(findHeader).find(Boolean);
+        if(h?.merged){ skipped.push(name); continue }
+      }catch(e){ f.error=/[가-힣]/.test(e.message)?`${name}: ${e.message}`:`${name}: 파일을 읽지 못했습니다. 엑셀에서 열어 다시 저장한 뒤 넣어 주세요.` }
+      const i=files.findIndex(x=>x.name===name);
+      if(i>=0){ f.branchOverride=files[i].branchOverride; files[i]=f; replaced++ } else files.push(f);
+    }
+  } finally { busy=false }
+  render();
+  const msg=[];
+  if(replaced) msg.push(`이름이 같은 파일 ${replaced}개는 새 파일로 바꿨습니다.`);
+  if(skipped.length) msg.push(`이미 합친 파일은 뺐습니다: ${skipped.join(', ')}`);
+  if(!files.length&&!skipped.length) msg.push('엑셀 파일이 없습니다. 지점 파일(.xlsx)이 바로 들어 있는 폴더를 골라 주세요.');
+  if(msg.length) toast(msg.join(' '));
+}
+async function fromDrop(dt){
+  const ent=[...dt.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);
+  if(!ent.some(e=>e.isDirectory)) return [...dt.files];
+  const out=[], file=e=>new Promise((y,n)=>e.file(y,n));
+  for(const e of ent){
+    if(e.isFile) out.push(await file(e));
+    else { const rd=e.createReader(); for(;;){ const b=await new Promise((y,n)=>rd.readEntries(y,n)); if(!b.length) break; for(const x of b) if(x.isFile) out.push(await file(x)) } }
+  }
+  return out;
+}
+let depth=0;
+const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+addEventListener('dragenter',e=>{ if(hasFiles(e)){ e.preventDefault(); depth++; document.body.classList.add('over') } });
+addEventListener('dragleave',e=>{ if(hasFiles(e)&&--depth<=0){ depth=0; document.body.classList.remove('over') } });
+addEventListener('dragover',e=>{ if(hasFiles(e)) e.preventDefault() });
+addEventListener('drop',async e=>{ if(!hasFiles(e)) return; e.preventDefault(); depth=0; document.body.classList.remove('over'); try{ await addFiles(await fromDrop(e.dataTransfer)) }catch{ toast('파일을 읽지 못했습니다. 파일 고르기로 넣어 주세요.') } });
+const $=id=>document.getElementById(id);
+$('pickFiles').onchange=async e=>{ const l=[...e.target.files]; e.target.value=''; await addFiles(l) };
+$('pickDir').onchange=async e=>{ const l=[...e.target.files].filter(f=>f.webkitRelativePath.split('/').length<=2); e.target.value=''; await addFiles(l) };
+
+/* ───────── 화면 ───────── */
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const k in props||{}){ const v=props[k]; if(v==null||v===false) continue; if(k.startsWith('on')) e[k]=v; else if(k==='class') e.className=v; else e.setAttribute(k,v===true?'':v) }
+  e.append(...kids.flat(9).filter(x=>x!=null&&x!==false)); return e;
+}
+const btn=(id,label,onclick,cls)=>h('button',{id,type:'button',onclick,class:cls},label);
+let tt; function toast(s){ $('toast').textContent=s; clearTimeout(tt); tt=setTimeout(()=>$('toast').textContent='',6000) }
+function openBranches(){ $('dlgList').value=branches.join('\n'); $('dlg').showModal() }
+$('dlgCancel').onclick=()=>$('dlg').close();
+$('dlgSave').onclick=()=>{ const l=[...new Set($('dlgList').value.normalize('NFC').split('\n').map(s=>s.trim()).filter(Boolean))]; if(!l.length) return toast('지점을 하나 이상 적어 주세요.'); branches=l; store.set('branches',l); $('dlg').close(); render() };
+const remove=f=>{ files=files.filter(x=>x!==f); render() };
+
+function issueRow(i,m){
+  const a=[];
+  if(i.map){
+    const sel={};
+    for(const k of i.file.head.missing){
+      sel[k]=h('select',{id:`map-${i.file.id}-${k}`},h('option',{value:''},'고르기'),i.file.head.heads.map(x=>h('option',{value:x.c},x.t)),
+        (k==='price'||k==='amount')&&h('option',{value:-1},k==='price'?'없음 (금액 ÷ 수량)':'없음 (수량 × 단가)'));
+      a.push(h('label',{},FIELDS[k],sel[k]));
+    }
+    a.push(btn(`mapok-${i.file.id}`,'적용',()=>{
+      const v={}; for(const k in sel){ if(sel[k].value==='') return toast(`${FIELDS[k]} 열을 골라 주세요.`); v[k]=+sel[k].value }
+      const all=[...Object.values(i.file.head.map),...Object.values(v)].filter(c=>c>=0);
+      if(new Set(all).size!==all.length) return toast('같은 열을 두 번 골랐습니다.');
+      if(v.price===-1&&v.amount===-1) return toast('단가와 금액 중 하나는 있어야 합니다.');
+      mappings[i.file.head.sig]={...mappings[i.file.head.sig],...v}; store.set('mappings',mappings); render();
+    }));
+  }
+  if(i.weeks) for(const w of i.weeks) a.push(btn(`week-${w.w}`,w.label,()=>{ files=files.filter(f=>f.week==null||f.week===w.w); render() }));
+  if(i.choose) for(const f of i.choose) a.push(btn(`use-${f.id}`,`${f.name} 쓰기 (${fmt(m.sum(f.res.rows,'amount'))}원)`,()=>{ files=files.filter(x=>x===f||!i.choose.includes(x)); render() }));
+  if(i.assign){
+    const miss=branches.filter(b=>!files.some(f=>f.branch===b));
+    if(miss.length) a.push(h('select',{id:`as-${i.file.id}`,'aria-label':'어느 지점 파일인가요?',onchange:e=>{ i.file.branchOverride=e.target.value; render() }},h('option',{value:''},'어느 지점?'),miss.map(b=>h('option',{},b))));
+    a.push(btn(`new-${i.file.id}`,'새 지점으로 추가',()=>{ branches=[...branches,i.file.branch]; store.set('branches',branches); render() }));
+  }
+  if(i.ok) a.push(btn('ok-'+i.key,i.ok,()=>{ confirmed.add(i.key); render(); $('issues')?.focus() }));
+  if(i.drop) a.push(btn(`drop-${i.file.id}-${i.key}`,'이 파일 빼기',()=>remove(i.file)));
+  return h('li',{},h('div',{},h('b',{},i.who),i.text),h('div',{class:'row'},a));
+}
+
+function filesTable(m){
+  const extra=[...new Set(files.map(f=>f.branch))].filter(b=>!branches.includes(b));
+  const rows=[...branches,...extra].flatMap(b=>{
+    const g=files.filter(f=>f.branch===b);
+    if(!g.length) return [h('tr',{class:'miss'},h('th',{scope:'row'},b),h('td',{colspan:6},'파일 없음'))];
+    return g.map(f=>f.use
+      ? h('tr',{},h('th',{scope:'row'},b),h('td',{class:'fn'},f.name),h('td',{class:'n'},f.res.rows.length),h('td',{class:'n'},fmt(m.sum(f.res.rows,'qty'))),h('td',{class:'n'},fmt(m.sum(f.res.rows,'amount'))),h('td',{class:'how'},f.res.notes.join(' · ')||'그대로 합침'),
+          h('td',{class:'n'},h('button',{id:`see-${f.id}`,type:'button',class:'plain','aria-label':`${b} 자료 보기`,onclick:()=>{ tab='data'; filter=b; render() }},'보기'),h('button',{id:`rm-${f.id}`,type:'button',class:'plain','aria-label':`${f.name} 빼기`,onclick:()=>remove(f)},'빼기')))
+      : h('tr',{class:'miss'},h('th',{scope:'row'},b),h('td',{class:'fn'},f.name),h('td',{colspan:4},'아직 합치지 않음 (위의 확인할 것 참고)'),h('td',{class:'n'},h('button',{id:`rm-${f.id}`,type:'button',class:'plain','aria-label':`${f.name} 빼기`,onclick:()=>remove(f)},'빼기'))));
+  });
+  return h('table',{},h('thead',{},h('tr',{},['지점','파일'].map(t=>h('th',{scope:'col'},t)),['줄 수','수량','금액'].map(t=>h('th',{scope:'col',class:'n'},t)),h('th',{scope:'col'},'맞춘 내용'),h('td',{}))),h('tbody',{},rows),
+    h('tfoot',{},h('tr',{},h('th',{colspan:2,scope:'row'},'합계'),h('td',{class:'n'},fmt(m.merged.length)),h('td',{class:'n'},fmt(m.sum(m.merged,'qty'))),h('td',{class:'n'},fmt(m.sum(m.merged,'amount'))),h('td',{colspan:2}))));
+}
+function summaryTable(m){
+  const line=rs=>[m.items.map(it=>h('td',{class:'n'},fmt(m.sum(rs.filter(r=>r.item===it),'amount')))),h('td',{class:'n'},h('b',{},fmt(m.sum(rs,'amount')))),h('td',{class:'n'},fmt(m.sum(rs,'qty')))];
+  return h('table',{},h('thead',{},h('tr',{},h('th',{scope:'col'},'지점'),[...m.items,'금액 합계','수량 합계'].map(t=>h('th',{scope:'col',class:'n'},t)))),
+    h('tbody',{},m.act.map(f=>h('tr',{},h('th',{scope:'row'},f.branch),line(m.merged.filter(r=>r.branch===f.branch))))),
+    h('tfoot',{},h('tr',{},h('th',{scope:'row'},'합계'),line(m.merged))));
+}
+function dataTable(m){
+  if(!m.act.some(f=>f.branch===filter)) filter='';
+  const rs=filter?m.merged.filter(r=>r.branch===filter):m.merged, max=1000;
+  return [h('div',{class:'filter row'},h('label',{class:'row'},'지점',h('select',{id:'filter',onchange:e=>{ filter=e.target.value; render() }},h('option',{value:''},'전체'),m.act.map(f=>h('option',{value:f.branch,selected:f.branch===filter},f.branch)))),h('span',{class:'sub'},`${fmt(rs.length)}줄, ${fmt(m.sum(rs,'amount'))}원`+(rs.length>max?` (화면에는 ${max}줄까지만 보입니다. 받는 엑셀에는 모두 들어갑니다)`:''))),
+    h('div',{class:'scroll',tabindex:0,role:'region','aria-label':'합친 자료'},h('table',{},h('thead',{},h('tr',{},['지점','날짜','품목'].map(t=>h('th',{scope:'col'},t)),['수량','단가','금액','원본 행'].map(t=>h('th',{scope:'col',class:'n'},t)))),
+      h('tbody',{},rs.slice(0,max).map(r=>h('tr',{},h('td',{},r.branch),h('td',{},iso(r.day)),h('td',{},r.item),h('td',{class:'n'},fmt(r.qty)),h('td',{class:'n'},fmt(r.price)),h('td',{class:'n'},fmt(r.amount)),h('td',{class:'n sub'},r.no+'행'))))))];
+}
+
+function render(){
+  const focus=document.activeElement?.id, app=$('app'), tools=$('tools');
+  const pickF=()=>$('pickFiles').click(), pickD=()=>$('pickDir').click();
+  if(!files.length){
+    tools.replaceChildren();
+    app.replaceChildren(
+      h('div',{class:'drop'},h('strong',{},'지점 엑셀을 폴더째 끌어다 놓으세요'),h('p',{class:'sub'},'양식이 조금씩 달라도 하나로 맞추고, 틀린 곳을 찾아 줍니다.'),
+        h('div',{class:'row'},btn('pf','파일 고르기',pickF,'primary big'),btn('pd','폴더 고르기',pickD,'big')),
+        h('p',{class:'sub small',style:'margin-top:16px'},'파일은 이 컴퓨터 안에서만 읽고 어디로도 보내지 않습니다.')),
+      h('div',{class:'expect'},h('div',{class:'row',style:'justify-content:space-between;margin-bottom:8px'},h('h2',{style:'margin:0'},`받을 지점 ${branches.length}곳`),btn('eb','지점 목록 고치기',openBranches,'plain')),h('ul',{},branches.map(b=>h('li',{},b)))));
+    return restore(focus);
+  }
+  const m=compute(), n=m.act.length, got=branches.filter(b=>m.act.some(f=>f.branch===b)).length;
+  tools.replaceChildren(btn('pf','파일 더 넣기',pickF),btn('eb','지점 목록',openBranches),btn('clr','모두 비우기',()=>{ files=[]; confirmed.clear(); tab='files'; filter=''; render() }));
+  const say=!n?'아직 합친 지점이 없습니다':got===branches.length?`${n}개 지점을 모두 합쳤습니다`:`${branches.length}개 지점 중 ${got}개를 합쳤습니다`;
+  const fact=(t,d)=>h('div',{},h('dt',{},t),h('dd',{},d));
+  const checked=m.act.filter(f=>f.res.totals.length&&!f.res.mismatch.length).length;
+  const tabs=[['files','지점별 파일'],['sum','품목별 금액'],['data','합친 자료']];
+  app.replaceChildren(
+    h('div',{class:'result'},h('div',{},h('p',{class:'say'},say),m.range&&h('dl',{},fact('기간',span(...m.range)),fact('줄 수',fmt(m.merged.length)),fact('수량',fmt(m.sum(m.merged,'qty'))),fact('금액',fmt(m.sum(m.merged,'amount'))+'원'))),
+      m.merged.length?h('div',{class:'act'},btn('dl','합친 엑셀 받기',()=>download(m),'primary big'),btn('cp','표 복사',()=>copy(m))):null),
+    h('section',{class:m.open.length?'issues':'ok'},
+      m.open.length?[h('h2',{id:'issues',tabindex:-1},`확인할 것 ${m.open.length}건`),h('p',{class:'small',style:'margin-bottom:12px'},'원본을 고쳤으면 같은 이름으로 다시 넣으세요. 새 파일로 바뀝니다. 남겨 둔 채 받으면 엑셀의 “확인할것” 시트에 적힙니다.'),h('ul',{},m.open.map(i=>issueRow(i,m)))]
+        :[h('p',{id:'issues',tabindex:-1},h('b',{},m.done.length?'모두 확인했습니다. ':'확인할 것이 없습니다. ')),h('p',{class:'small sub'},'빠진 지점과 날짜, 수량 × 단가, 단가 차이, 겹친 줄을 검사했습니다.'+(checked?` 합계 줄이 있는 ${checked}개 지점은 합계도 맞습니다.`:''))],
+      m.done.length?h('p',{class:'done small'},`확인하고 넘긴 것 ${m.done.length}건 `,btn('undo','다시 보기',()=>{ confirmed.clear(); render() },'plain')):null),
+    h('section',{},h('div',{class:'tabs',role:'tablist'},tabs.map(([k,t])=>h('button',{id:'tab-'+k,type:'button',role:'tab','aria-selected':String(tab===k),'aria-controls':'panel',onclick:()=>{ tab=k; render() }},t))),
+      h('div',{id:'panel',role:'tabpanel','aria-labelledby':'tab-'+tab},tab==='data'?dataTable(m):h('div',{class:'scroll',tabindex:0,role:'region','aria-label':'표'},tab==='sum'?summaryTable(m):filesTable(m)))));
+  restore(focus);
+}
+function restore(id){ if(id) document.getElementById(id)?.focus({preventScroll:true}) }
+render();
+</script>
+</body>
+</html>

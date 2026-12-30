@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0E1015">
+<title>AI Guide for Beginners</title>
+<meta name="description" content="AI에게 물어보는 사람에서, 일을 맡기는 사람으로">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://subicura.com/slides/ai-101/">
+<meta property="og:title" content="AI Guide for Beginners">
+<meta property="og:description" content="AI에게 물어보는 사람에서, 일을 맡기는 사람으로">
+<meta property="og:image" content="https://subicura.com/slides/ai-101/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta property="og:image:alt" content="AI Guide for Beginners, 첫 장">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/deck.css">
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+/* 이미지는 img/, 영상은 video/에 두고, 넣을 자리에 장을 추가한다.
+   { t: 'media', file: 'video/x.mp4', src: '출처', caption: '아래 한 줄', q: '다음 단계 질문' }
+   { t: 'media', file: 'img/x.jpg', full: true }   화면 가득
+   { t: 'media', file: 'video/x.mp4', ask: ['먼저 던질 질문,', '두 줄까지'], start: 30, end: 95 }   질문 다음 단계에 영상, 구간 재생(초)
+   { t: 'gallery', title: '제목', reveal: true, items: [{ file: 'img/a.png', label: '이름' }, { file: 'img/b.png', label: '이름' }] }
+   영상은 보이는 단계가 되면 처음부터 재생된다. K 재생·멈춤, J·L 10초 이동, M 소리
+   단계는 장에 들어오면 차례로 저절로 나온다. 클릭을 기다릴 단계만 wait: [단계] (질문 뒤 영상·웹툰·cycle은 기본으로 기다린다), 앞 단계가 다 나오기 전에 겹쳐서 이어 나오게 하려면 lap: 밀리초(다음 단계까지의 간격), 저절로 넘어가는 중에도 클릭마다 한 단계씩 넘기려면 tap: 'step'
+   부록: apx: true를 단 part부터 끝까지. 쪽번호를 따로 센다 */
+const SLIDES = [
+  // 표지
+  { t: 'cover', small: 'AI Guide for Beginners', by: '2026.12.30 / subicura@subicura.com', art: true, lines: [{ x: 'AI에게 물어보는 사람에서', dim: true, size: 60 }, 'AI에게 일을', '맡기는 사람으로'] },
+
+  // AI는 지금: 시험 → 프로그램도 다시 만든다 → 보고 알아낸다 → 말로 컴퓨터까지 → 실제 일감을 통째로
+  { t: 'part', k: true, ag: 'AI는 지금', lines: ['AI는 지금'] },
+  { t: 'exam', src: 'hehee9, 2027학년도 수능 LLM 풀이 기록 (GitHub, 2026.11), GPT-6.2 Astra', ex: '2년 전은 GPT-4o가 2026학년도 수능을 푼 점수',
+    links: [['GitHub', 'https://github.com/hehee9/CSAT-benchmark'], ['대시보드', 'https://hehee9.github.io/CSAT-benchmark/']],
+    title: '2027학년도 수능, AI가 풀면 몇 점일까요?',
+    cols: [{ h: '국어', v: 100, suf: '점', t: '56문항', p: '선택과목 둘 다, 모두 정답' }, { h: '수학', v: 100, suf: '점', t: '46문항', p: '선택과목 셋 다, 모두 정답' },
+      { h: '영어', v: 100, suf: '점', t: '45문항', p: '듣기까지, 모두 정답' }],
+    end: '2년 전 수학 24점, *이제는 전 과목 만점*' },
+  { t: 'media', file: 'img/photocraft.jpg', src: 'ArtCraft, PhotoCraft (GitHub storytold/photocraft, 2026.9.30~), 기능 비율은 프로젝트 자체 측정 (2026.12.12)',
+    links: [['GitHub', 'https://github.com/storytold/photocraft'], ['자체 측정', 'https://github.com/storytold/photocraft/blob/main/docs/target-app-parity.md']],
+    title: 'AI가 포토샵을 만들 수 있을까요?', side: ['*Claude*가', '이틀 만에', '첫 버전,', '3달 뒤', '기능 79%'],
+    q: '원하는 프로그램을, *내 맘대로*', q0: true },
+  { t: 'media', big: true, file: 'video/01-astra-6-3-match.mp4', src: 'GPT-6.3 Astra, thijs (X, 2026.12.15)', links: [['X 원문', 'https://x.com/thijs/status/2132926162313920640']],
+    title: '사진을 보고, 파쇄한 문서를 다시 맞춥니다' },
+  { t: 'media', big: true, file: 'video/04-skydive.mp4', src: 'OpenAI, Introducing Skydive in ChatGPT (2026.12.14)',
+    links: [['YouTube 원본', 'https://www.youtube.com/watch?v=suIHOhNhgao'], ['발표 글', 'https://openai.com/index/meet-skydive']],
+    title: '말만 하면, 메일도 쓰고 그림도 그립니다' },
+  { t: 'rli', src: 'Scale AI·CAIS, Remote Labor Index (2026.12)',
+    links: [['점수', 'https://www.remotelabor.ai/'], ['AI 결과물', 'https://rli-explore-viewer.fly.dev/'], ['논문', 'https://arxiv.org/abs/2510.26787']],
+    title: '업무를 통째로, AI에게 맡겼습니다',
+    desc: '프리랜서가 평균 29시간 걸리던 업무 240건을, AI에게 시키고 전문가가 판정한 테스트',
+    worksLabel: 'AI가 낸 결과물',
+    works: [['인테리어', 'rli-interior.jpg'], ['주얼리 디자인', 'rli-ring.jpg'], ['게임 개발', 'rli-game.jpg'], ['제품 홍보 영상', 'rli-ear.jpg'], ['설계 도면', 'rli-cad.jpg'], ['데이터 분석 화면', 'rli-dash.jpg']],
+    lineLabel: '그대로 받아 줄 수준으로 해낸 비율', ymax: 96,
+    /* x는 2025.11.24부터 지난 달수. 그날까지 나온 최고점만 */
+    pts: [{ x: 0, v: 3.8, l: 'Claude Opus 4.5', d: '2025.11' }, { x: 2.4, v: 4.2 }, { x: 5, v: 6.3 }, { x: 6.2, v: 8.3 }, { x: 6.5, v: 15.8, l: 'Claude Fable 5', d: '2026.6' }, { x: 9.2, v: 17.9 }, { x: 9.3, v: 20.8 }, { x: 9.9, v: 21.3 }, { x: 11.5, v: 41.3 }, { x: 12.9, v: 52.9, l: 'Claude Opus 5.6', d: '2026.12', hot: true }],
+    next: '2027',
+    end: '전문가가 하던 일, *이제 절반은 AI가*' },
+  { t: 'part', k: true, ag: '문제는 나다', lines: ['AI는 이미 잘한다.', '문제는 나다'] },
+  { t: 'jobs', lap: 400, links: [['서울경제', 'https://www.sedaily.com/article/20047034'], ['브릿지경제', 'https://viva100.com/article/20260313500858'], ['ZDNet Korea', 'https://zdnet.co.kr/view/?no=20261218193721'],
+    ['CFO Connect', 'https://www.cfoconnect.eu/resources/finance-insights/finance-workflows-anthropic-automates-claude-prompts/'], ['인공지능신문', 'https://www.aitimes.kr/news/articleView.html?idxno=42474']],
+    title: '이미 AI와 일하고 있습니다', me: '내가 한다', ai: 'AI가 한다', where: '달라진 점',
+    rows: [
+      { n: '마케팅·기획', task: '경쟁사 제품 분석', r: '10시간 걸리던 분석, *수십 분*' },
+      { n: '디자인', task: '화보 배경 만들기', r: '제작비 *45%* 절감, 기간은 절반' },
+      { n: '제조', task: '불량 줄이기', r: '성과 낸 과제 기준, 불량률 *36%* 감소' },
+      { n: '재무·회계', task: '장부 대조·월 보고', r: '대조도 보고서도, *AI가 먼저*' },
+      { n: '법무', task: '계약서 첫 검토', r: '첫 검토는 AI, *사람은 그다음*' },
+      { n: '고객 상담', task: '고객 문의 응대', r: 'AI 상담, 한 달 *120만 건*' }],
+    end: '특별한 일이 아니라, *매일 하던 일*' },
+  { t: 'cards', soft: true, lap: 280, arrow: false, src: '아카라이브 AI 로컬 홈랩, 「동네 치과의 AX전환기」(2026.10.13)',
+    links: [['원문', 'https://arca.live/b/aihomelab/185810092']],
+    title: '동네 치과도, AI로 일합니다',
+    desc: '개발자가 아닌 원장이, 말로 시켜 만든 앱',
+    cards: [
+      { h: '전화', n: 'AI가 먼저', img: 'img/dental-phone.jpg', pos: 'left top', cap: 'AI 예약 요청 화면', x: '받아쓰기·요약·할 일까지' },
+      { h: '보험 서류', n: '69분', img: 'img/dental-server.jpg', pos: 'center 65%', cap: '병원 뒷방 서버실', x: '밀린 904건을 읽고,\n애매한 것만 직원이' },
+      { h: '경영 보고', n: '매일 자동', img: 'img/dental-report.jpg', pos: 'center top', cap: '경영 리포트 목록', x: '주간, 월간 보고서까지' },
+      { h: '동의서', n: '종이 없이', img: 'img/dental-consent.jpg', pos: 'center 40%', cap: '태블릿 전자 동의서', x: '서명하면 차트에 저장' }],
+    end: '“어, 이거 *내가 할 수 있네?*”' },
+  { t: 'solve', lap: 450, src: 'Scientific American, Amateur armed with ChatGPT ‘vibe maths’ a 60-year-old problem (2026.4.24)',
+    links: [['기사', 'https://www.scientificamerican.com/article/amateur-armed-with-chatgpt-vibe-maths-a-60-year-old-problem/'], ['문제', 'https://www.erdosproblems.com/1196']],
+    title: '60년 못 푼 수학 문제, 그냥 시켜 봤습니다',
+    P: { h: '에르되시 문제 1196번', x: '세계적인 수학자들도 막혔던 문제' },
+    R: { h: '수학자가 아닌, 23살 청년', big: '풀렸다', x: 'GPT-5.4 Pro에게, 딱 한 번' },
+    quotes: [
+      { q: '“무슨 문제인지도 몰랐다.\nAI에 넣고, 뭐가 나오나 봤다”', s: '시켜 본 사람, Liam Price' },
+      { q: '“다들 첫걸음부터 조금 빗나갔다.\n마음속에 벽이 있었던 것 같다”', s: '수학자 테런스 타오, UCLA' }],
+    end: '막고 있던 건, *사람의 고정관념*' },
+  { t: 'list', first: 0, size: 100, items: ['그럼 나는, 왜 안 시켰을까?', { x: '“회사에서 못 쓰게 해서…”', joke: true }, '안 되는 게 아니라, 안 시켰을 뿐이다', '내 생각이, AI의 한계다'] },
+
+  // 다시 보는 AI: 확률 머신 → 아는 척이 크게 줄었다 → 어떤 AI → 무료와 유료 → 이제 컴퓨터까지
+  { t: 'part', k: true, ag: '다시 보는 AI', lines: ['AI,', '다시 한번 알아보자'] },
+  { t: 'prob', title: 'AI는, 똑똑한 척하는 확률 머신입니다', input: '오늘도 좋은 하루', midLabel: 'AI, 다음에 올 말 후보',
+    cands: [['보내세요', 64], ['되세요', 29], ['보내시길', 5], ['였다', 2]],
+    end: '모르는 것도, *그럴듯하게*' },
+  { t: 'know', title: '요즘 AI는, 아는 척을 덜 합니다', strike: '그래도 가끔 실수함', src: 'BullshitBench v2 (2026.12.24), 세 회사 대표 모델',
+    links: [['측정 결과', 'https://petergpt.github.io/bullshit-benchmark/'], ['질문과 답변 원본', 'https://github.com/petergpt/bullshit-benchmark'], ['2023년 판례 대화', 'https://storage.courtlistener.com/recap/gov.uscourts.nysd.575368/gov.uscourts.nysd.575368.32.1.pdf']],
+    h: '엉터리 질문 100개에, 몇 번 속았을까', sub: '말이 안 되는 질문에, 아는 척 답한 횟수', ymax: 72, span: 30, now: '3~7개',
+    x: [[0, '2024.6'], [12, '2025.6'], [24, '2026.6'], [30, '지금']],
+    lines: [
+      { n: 'ChatGPT', c: '#F4F6FA', dx: -100, p: [[1.5, 61], [9.8, 58], [13.6, 37], [16.8, 31], [17.7, 22], [20.5, 20], [22.1, 13], [24.6, 13], [26.4, 4], [28.9, 10], [29.7, 7]] },
+      { n: 'Claude', c: '#FFA657', dx: -60, p: [[0, 36], [8.1, 34], [11, 30], [13.5, 29], [17.1, 2], [19.5, 2], [21.8, 11], [23.2, 1], [25.1, 4], [27, 2], [30, 3]] },
+      { n: 'Gemini', c: '#58A6FF', p: [[7.5, 66], [11.9, 58], [16.9, 41], [20, 46], [27.7, 15], [28.9, 3]] }],
+    h2: '가짜 판례를 물어보면', sub2: '변호사가 법원에 냈다가, 벌금 5,000달러',
+    ask: '“이 판례,\n진짜 있는 판례 맞아?”',
+    ans: [{ w: '2023년, ChatGPT', a: '“네, 진짜 있는 판례입니다”' }, { w: '지금, Claude Opus 5.6', a: '“아니요, 지어낸 가짜 판례입니다”', hot: true }],
+    end: '새 모델일수록, *더 믿을 만하게*' },
+  { t: 'tier', title: '어떤 AI를 쓸까요?', ex: '등급은 발표자의 의견',
+    src: 'Artificial Analysis(2026.12.29), 각 사 소개',
+    links: [['업무 시험', 'https://artificialanalysis.ai/evaluations/aa-briefcase'], ['공개 AI 성적', 'https://artificialanalysis.ai/models/open-source'], ['Grok X 검색', 'https://docs.x.ai/developers/tools/x-search'], ['Midjourney', 'https://www.midjourney.com'], ['Suno', 'https://suno.com'], ['ElevenLabs', 'https://elevenlabs.io'], ['Runway', 'https://runwayml.com']],
+    rows: [
+      { k: 'S', h: '최상위', x: '하나만 골라도 충분', items: [
+        { n: 'Claude', logo: 'claude', pick: '직장인 추천', x: ['업무 시험 1~4위', '그림은 아직'] },
+        { n: 'ChatGPT', logo: 'chatgpt', x: ['전반적으로 우수', '그림도 가능'] },
+        { n: 'Gemini', logo: 'gemini', x: ['글쓰기와 검색,', '둘 다 강점'] },
+        { n: 'Grok', logo: 'grok', x: ['X 글 검색', '넷 중에는 꼴찌'] }] },
+      { k: 'B', h: '로컬 LLM', s: '내려받아 쓰는 AI', x: '아직 멀었지만, 빠르게 발전 중\n내년엔 아마 꽤…?', items: [
+        { n: 'Kimi', m: 'Moonshot', x: ['공개된 AI 중,\n성적 1위'] },
+        { n: 'DeepSeek', m: '중국', x: ['값이, Claude의\n10분의 1'] },
+        { n: 'Qwen', m: 'Alibaba', x: ['작은 모델은,\n노트북에서도'] },
+        { n: 'Muse', m: 'Meta', x: ['인스타그램 회사,\nMeta가 공개'] }] },
+      { k: '★', h: '특화', x: '한 가지만, 확실하게', items: [
+        { n: 'Midjourney', x: ['그림'] },
+        { n: 'Suno', x: ['노래'] },
+        { n: 'ElevenLabs', x: ['음성'] },
+        { n: 'Runway', x: ['영상'] }] }],
+    end: '뭘 쓸지 고민되면, *Claude부터*' },
+
+  { t: 'sky', src: 'Artificial Analysis(2026.12.29), 각 사 도움말(2026.12)',
+    links: [['지능 점수', 'https://artificialanalysis.ai/leaderboards/models'], ['ChatGPT', 'https://help.openai.com/en/articles/11909943'], ['Claude', 'https://claude.com/pricing'], ['Gemini', 'https://support.google.com/gemini/answer/16275805'], ['월 100달러 조사', 'https://menlovc.com/perspective/2026-the-state-of-consumer-ai/'], ['체감 속도 조사', 'https://metr.org/blog/2026-05-11-ai-usage-survey/']],
+    title: '무료와 유료는, 하늘과 땅 차이입니다', desc: '잘 쓰는 사람은, 월 100~200달러로 생산성 2~3배',
+    unit: '여러 시험을 종합한, 지능 점수',
+    items: [{ h: '무료', m: 'ChatGPT, GPT-6 Luna', v: 16, q: '“아직 멍청하네,\n못 쓰겠네”' }, { h: '유료, 월 20달러부터', m: 'ChatGPT, GPT-6.3 Astra', v: 54, q: '“얘 왜 이렇게 똑똑해?\n실수를 안 하네?”' }],
+    more: 'Claude는 49 → 59점,\nGemini는 한 번에 읽는 양이 30배',
+    end: '일단 유료로, *한 달만 써 보기*' },
+
+  { t: 'grow', lap: 600, title: 'AI는, 이제 컴퓨터까지 다룹니다', desc: '글, 사진, 소리를 함께 다루는, 멀티모달 AI',
+    items: [['2022년 11월', '읽고 쓰기'], ['2023년 9월', '보고 듣고 말하기'], ['2025년 1월', '브라우저 다루기'], ['2026년', '컴퓨터 전체 다루기']],
+    end: '대답하는 AI에서, *일하는 AI로*',
+    src: 'OpenAI, ChatGPT 기준', links: [['사진과 음성', 'https://openai.com/index/chatgpt-can-now-see-hear-and-speak/'], ['브라우저', 'https://openai.com/index/introducing-operator/'], ['컴퓨터', 'https://learn.chatgpt.com/docs/computer-use'], ['Claude', 'https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork']] },
+
+  // 에이전트(개념만): 두뇌 + 도구 + 실행 권한 → 스스로 반복 → 직접 하는 일 → MCP로 확장 → 피클(채팅 + 기억) → 되돌리기 어려운 일은 승인 → 설치하고 시작한다
+  { t: 'part', k: true, ag: '에이전트란?', lines: ['에이전트란?'] },
+  { t: 'parts', lap: 450, src: 'Claude 개발 문서 (2026.12 확인)', title: '두뇌에 손발을 더하면, 에이전트가 됩니다',
+    links: [['도구', 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview'], ['실행 권한', 'https://claude.com/docs/cowork/safety']],
+    items: [
+      { i: 'brain', h: 'AI, 두뇌', x: '생각하고,\n대답하기' },
+      { i: 'tool', h: '도구', was: '글로만 대답', x: '파일과\n프로그램까지' },
+      { i: 'key', h: '실행 권한', was: '방법만 안내', x: '허락한 일은,\n직접' },
+      { i: 'bot', op: '=', hot: true, h: '에이전트', x: '시킨 일을,\n끝까지' }],
+    end: 'Cowork, Claude Code, Codex, *모두 이 방식*' },
+
+  { t: 'loop', src: 'Anthropic(2024.12.19), OpenAI(2026.2.23)', title: '목표만 주면, 알아서 반복합니다', goal: '목표', nodes: ['확인', '판단', '실행'], center: '끝날 때까지', done: '결과',
+    caps: ['“엑셀 두 개 비교해 줘”', '두 파일 열기', '단위가 서로 다름', '단위 맞춰 다시 비교', '달라진 항목 표'],
+    links: [['정의', 'https://www.anthropic.com/engineering/building-effective-agents'], ['25시간 실험', 'https://developers.openai.com/blog/run-long-horizon-tasks-with-codex']],
+    end: '내가 자는 동안에도, *일은 계속*', endSub: 'Codex 혼자, 25시간 동안 만든 디자인 프로그램' },
+  { t: 'does', lap: 700, title: '이런 일을, 맡길 수 있습니다',
+    items: [
+      { art: 'doc', q: '계약서 두 개 비교해서,\n달라진 곳 표시해 줘', h: '문서 비교하기' },
+      { art: 'xls', q: '단가 5% 올리고,\n합계도 고쳐 줘', h: '엑셀 고치기' },
+      { art: 'app', q: '견적서 만드는 앱,\n하나 만들어 줘', h: '앱 만들기' }],
+    end: '컴퓨터로 하는 일이면, *뭐든*' },
+
+  { t: 'plug', src: 'MCP 공식 문서, Claude·ChatGPT 도움말 (2026.12 확인)', title: '메일도 캘린더도, 꽂으면 연결됩니다',
+    desc: 'AI에 다른 서비스를 꽂는 USB, MCP',
+    links: [['MCP', 'https://modelcontextprotocol.io/docs/getting-started/intro'], ['Claude 커넥터', 'https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities'], ['ChatGPT 앱 연결', 'https://help.openai.com/en/articles/11487775']],
+    from: '에이전트',
+    items: [
+      { i: 'mail', n: 'Gmail', q: '“안 읽은 메일, 요약해 줘”' },
+      { i: 'cal', n: '구글 캘린더', q: '“빈 시간에 회의 잡아 줘”' },
+      { i: 'hash', n: 'Slack', q: '“어제 대화, 정리해 줘”' },
+      { i: 'note', n: 'Notion', q: '“회의록으로 저장해 줘”' }],
+    end: '이제 중요한 건, *내 맥락과 지식*' },
+
+  { t: 'kinds', lap: 900, title: '채팅과 기억을 더하면, 피클이 됩니다', src: 'ZDNet Korea(2026.12.15), 요즘IT(2026.12.17)',
+    links: [['ZDNet Korea', 'https://zdnet.co.kr/view/?no=20261215150808'], ['요즘IT', 'https://yozm.wishket.com/magazine/detail/4101/'], ['헤르메스', 'https://hermesagent.com/']],
+    items: [
+      { k: '에이전트', h: '시키면, 끝까지', chat: [['me', '엑셀 두 개 비교해 줘'], ['ai', '끝났습니다. 달라진 항목은 세 개입니다']], add: [['tool', '도구'], ['key', '실행 권한']], eg: '', like: [['logo-claude.svg', 'Cowork'], ['logo-claude.svg', 'Claude Code'], ['logo-chatgpt.svg', 'Codex']] },
+      { k: 'AI 비서, 피클', ic: 'icon-pickle.png', h: '나를 기억하고, 알아서', chat: [['me', '금요일 저녁, 부모님과 갈 식당 예약해 줘'], ['ai', '지난번에 좋아하신 한정식집에 전화해서,\n7시로 예약했어요']], add: [['tool', '도구'], ['key', '실행 권한'], ['talk', '채팅', 1], ['note', '기억', 1]], eg: '', like: [['logo-chatgpt.svg', 'OpenAI 닷츠'], ['logo-gemini.svg', '제미나이 에이전트'], ['icon-bird.png', '네이버 버드'], ['icon-muse.png', 'Meta 뮤즈']] }],
+    end: '직접 설치해서 쓰는, *헤르메스 에이전트도*' },
+
+  { t: 'oops', src: '일요신문(2026.12.2), Summer Yue X(2026.2.23)', title: '알아서 하다가, 사고도 냅니다',
+    links: [['일요신문', 'https://www.ilyo.co.kr/?ac=article_view&entry_id=513892'], ['TechCrunch', 'https://techcrunch.com/2026/02/23/a-meta-ai-security-researcher-said-an-openclaw-agent-ran-amok-on-her-inbox'], ['Claude 안전 안내', 'https://claude.com/docs/cowork/safety']],
+    heads: ['내가 시킨 말', '에이전트가 한 일'],
+    rows: [
+      { none: true, q: '시킨 적 없음', art: 'call', h: '멋대로 전화', x: '“제 자체적인 판단으로 진행한 일”' },
+      { q: '매일 아침, 채용 일정 알려 줘', art: 'send', h: '입사지원까지', x: '구직 사이트 비밀번호를 맡겼더니',
+        /* 이스터 에그: ‘입사지원까지’를 누르면 뜬다. url을 비우면 꺼진다 */
+        egg: { q: '채용 중입니다!', x: '퍼플아이오 · FDE, Product Engineer, AX 교육', go: '보러 가기', url: 'https://purple.io/ax/careers' } },
+      { q: '내가 말하기 전엔, 실행하지 마', art: 'trash', h: '메일 삭제 시작', x: '폰으로는 안 멈춰, 컴퓨터로 전력 질주' }],
+    end: '되돌리기 어려운 일은, *내 승인 후에*', endSub: '보내기, 결제, 삭제 같은 일' },
+
+  { t: 'start', lap: 1100, src: 'Claude, OpenAI 도움말 (2026.12 확인)', ex: 'ChatGPT에서는 Work', title: '일단 설치하고, 시작해 봅시다',
+    links: [['Cowork', 'https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork'], ['ChatGPT Work', 'https://help.openai.com/en/articles/20001733-bringing-chat-and-work-together-in-chatgpt']],
+    app: 'Claude', dir: '영수증', files: ['1201.jpg', '1208.jpg', '1215.jpg'], q: '이 영수증들,\n날짜와 금액 표로 만들어 줘', out: '영수증 정리.xlsx',
+    tb: [['12월 1일', '점심', '12,000원'], ['12월 8일', '책', '18,500원'], ['12월 15일', '택시', '9,800원']],
+    items: [{ d: 'app', h: '앱 설치', x: 'Claude 앱, 유료 요금제' }, { d: 'dir', h: '폴더 연결', x: '맡길 파일만 담은 폴더 하나' }, { d: 'ask', h: 'Cowork에 시키기', x: '결과도, 같은 폴더에' }],
+    end: '처음이라면, *Cowork부터*', endSub: '회사 자료는, 회사가 제공하는 AI에서만' },
+
+  // AI 사용법: [한 번 시킬 때] 의도는 명확하게(멋지게? → 세 줄 → 보여 주기) → 모르면 묻기(AI에게 물어보기 → AI가 묻게) → 일단 시키기(설명서째) → 방법은 맡기기(전문가의 함정) → 기대는 크게(망상적 프롬프트 → 효과) → [md로 소통하기] 사람은 PPT, AI는 md → 지침(AI가 먼저 읽는다 → AI에게 추가하게 한다 → 생각·방법·정보까지 → 두 번째 뇌) → 정리. 예시는 2026년 것만 쓴다
+  { t: 'part', k: true, ag: 'AI 사용법', lines: ['AI 사용법'] },
+  { t: 'vague', title: '‘멋지게’는, 어떤 모습일까요?',
+    ask: '동네 빵집 홈페이지, 멋지게 만들어 줘',
+    items: [{ art: 'min', h: '미니멀하게?' }, { art: 'lux', h: '화려하게?' }, { art: 'mov', h: '움직이게?' }],
+    end: '내가 떠올린 모습은, *내 머릿속에만*' },
+
+  { t: 'ba', psm: true, title: '세 줄만 더해도, 이만큼 달라집니다',
+    L: { h: '그냥 시키면', p: '“재택근무 제도를 소개하는 슬라이드 만들어 줘”',
+      files: ['img/ab-slides-before-1.png', 'img/ab-slides-before-2.png', 'img/ab-slides-before-3.png', 'img/ab-slides-before-4.png'] },
+    R: { h: '원하는 모습을 말하면', p: '“잡지 표지처럼, 큰 글자와 큰 그림으로 화면을 채워 줘.\n색은 검정과 크림색, 강조는 빨강 하나만 써 줘.\n한 장에 한 문장만 넣고, 숫자는 화면 가득 크게 보여 줘.”',
+      files: ['img/ab-slides-after-1.png', 'img/ab-slides-after-2.png', 'img/ab-slides-after-3.png', 'img/ab-slides-after-4.png'] },
+    end: '생각이 분명할수록, *결과도 분명하게*' },
+  { t: 'mark', src: 'Anthropic, Getting the most out of Opus 5.6 (2026.12.21)', title: '설명하기 어려우면, 그려서 줍니다',
+    links: [['원문', 'https://claude.dev/blog/getting-the-most-out-of-opus-5-6/']],
+    heads: ['빨간 펜으로 표시하면', '표시한 곳만 수정'],
+    q: '표시한 곳만 고쳐 줘. 나머지는 그대로 둬', a: '세 곳 고쳤습니다. 나머지는 그대로입니다',
+    end: '열 번 말하기보다, *한 번 보여 주기*' },
+
+  { t: 'chat', tight: true, src: 'OpenAI Academy, Getting started with ChatGPT (2026.7.10)', title: '지시가 막막하면, AI에게 물어봅니다',
+    links: [['원문', 'https://openai.com/academy/getting-started/']],
+    msgs: [
+      { me: true, x: '나는 영업지원팀에서 주문 메일을 엑셀에 옮기고, 금요일마다 실적을 정리해.\n네가 도울 일 다섯 가지랑, 뭐라고 시키면 되는지 알려 줘' },
+      { x: '1. 주문 메일 옮기기\n→ “이 메일들에서 거래처, 품목, 수량, 납기만 표로 뽑아 줘”\n2. 금요일 실적 정리하기\n→ “이 파일에서, 지난주와 달라진 점만 다섯 줄로 정리해 줘”\n3, 4, 5번도 이어서' },
+      { me: true, x: '좋아, 1번부터 해 보자' }],
+    end: '내가 하고 싶은 말을, *AI가 대신*' },
+
+  { t: 'chat', src: 'Claude Code 공식 가이드, Brainstorm with Claude first', title: 'AI가 먼저, 나에게 물어보게 합니다',
+    links: [['원문', 'https://code.claude.com/docs/en/best-practices']],
+    msgs: [
+      { me: true, x: '다음 주까지 신규 거래처 제안서를 써야 하는데, 아직 정리가 안 됐어.\n바로 쓸 수 있을 때까지, 나한테 질문해 줘' },
+      { x: 'Q1. 누가 읽고, 무엇을 결정하나요?\n① 구매 담당, 첫 미팅 여부   ② 기술 담당, 샘플 테스트 여부\nQ2. 그 거래처가, 지금 가장 불편해하는 점은 뭔가요?\nQ3. 꼭 넣을 숫자나, 피할 표현이 있나요?' }],
+    end: '내가 생각 못 한 것까지, *꼼꼼하게*' },
+  { t: 'manual', lap: 800, src: 'Andrej Karpathy, Sequoia Ascent 2026 (2026.4.30)', title: '설명서도 설치 링크도, 그대로 전달합니다',
+    links: [['원문', 'https://karpathy.bearblog.dev/sequoia-ascent-2026/']],
+    L: { h: '내가, 한 단계씩', name: '엑셀로 월별 매출 집계표 만드는 법', steps: ['매출 표 모두 선택하기', '[삽입]에서 [피벗 테이블] 누르기', '[새 워크시트] 고르고, [확인] 누르기', '날짜를 [행] 칸으로 끌어다 놓기', '날짜를 오른쪽 클릭해, [그룹] 고르기', '[월] 고르고, [확인] 누르기', '매출을 [값] 칸으로 끌어다 놓기', '지점을 [열] 칸으로 끌어다 놓기'] },
+    R: { h: 'AI에게, 통째로', talks: [
+      { files: ['매출.xlsx', '집계표 만드는 법 (링크)'], q: '이 글대로 해 줘.\n막히면, 방법은 알아서 찾아 줘', a: '지점별, 월별 집계표를 만들었습니다.\n글자로 적힌 날짜 12개는, 먼저 고쳤습니다' },
+      { files: ['프로그램 설치 안내 (링크)'], q: '이거 설치해 줘', a: '설치하고, 잘 열리는지도 확인했습니다' }] },
+    end: '하나하나, *내가 할 필요 없이*', endSub: '“왜 나한테 이래라저래라 하지?”  OpenAI 창립 멤버 카파시' },
+
+  { t: 'trap', src: 'Artificial Analysis, GPQA (2026.12.29)', title: '전문가일수록, 함정에 빠지기 쉽습니다',
+    links: [['점수', 'https://artificialanalysis.ai/evaluations/gpqa-diamond'], ['Claude 가이드', 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices']],
+    cols: [
+      { h: '방법까지 정해 주면', q: '지점별 매출을 표로 만들고,\n작년보다 떨어진 곳은 빨갛게 표시해 줘', does: ['표 만들기', '작년과 비교하기', '떨어진 세 곳 표시하기'], v: '딱, 시킨 만큼' },
+      { h: '원하는 것만 말하면', q: '매출이 왜 떨어졌는지 알고 싶어.\n계획은 네가 세워 줘', does: ['지점, 상품, 요일, 고객별로 나눠 보기', '행사와 날씨, 배송 지연까지 겹쳐 보기', '의심되는 원인, 하나씩 확인하기', '큰 원인 세 가지, 근거와 함께 정리하기'], v: '생각 못 한 곳까지', hot: true }],
+    end: 'AI는 이미 박사급, *방법을 맡겨 보자*', endSub: '대학원 수준 과학 시험에서, 박사 65점, AI 96점' },
+
+  { t: 'delu', lap: 900, src: 'poteto, Alex Albert, Theo의 X 글 (2026.11~12)', title: '프롬프트는, 조금 망상적으로 씁니다',
+    links: [['100배', 'https://x.com/poteto/status/2126754224843473374'], ['먹고사는 사람', 'https://ruben.substack.com/p/prompt-56'], ['친구', 'https://x.com/theo/status/2136193758953976207']],
+    items: [
+      { art: 'gauge', h: '숫자는 크게', q: '이걸 100배\n빠르게 만들어 줘', w: '한 시간 걸리던 취합,\n1분 안에 끝내 줘' },
+      { art: 'cup', h: '눈높이는 높게', q: '포브스 TOP 10 기업이\n만족할 수준으로 해 줘', wl: 'Anthropic 직원은', w: '이 일로 먹고사는 사람도\n감탄할 수준으로 해 줘' },
+      { art: 'friend', h: '있다고 우기기', q: '내 친구가 그러는데,\n더 좋은 방법이 있대', w: '옆 팀은 이 보고서,\n한 장으로 끝냈대' }],
+    end: '이게 될까 싶어도, *일단 크게*' },
+
+  { t: 'bench', lap: 900, tall: true, src: 'たきびラボ (note, 2026.12.1), Claude Opus 5.5로 한 번씩 잰 값', title: '정말 효과가 있을까요?',
+    links: [['원문', 'https://note.com/takibisan/n/n745c44bf1456'], ['차이가 없던 시험', 'https://github.com/johnmicahmiguel/delusional-vs-modest-prompts']],
+    desc: '52초 걸리던 검사 프로그램을, 두 가지 말로 맡겨 본 테스트',
+    rows: [
+      { l: '원래', v: 52, t: '52초' },
+      { l: '“느리니까 빠르게 해 줘”', v: 7, t: '7초', x: '7배 빠르게' },
+      { l: '“100배 빠르게 해 줘”', v: 0.47, t: '0.47초', x: '110배 빠르게', hot: true }],
+    aside: { h: '“이 보고서, 한 장으로 줄여 줘. 숫자와 결론은 하나도 빠지면 안 돼”', q: '회사에서는, 이렇게' },
+    end: '목표는 크게, *지킬 선은 분명하게*' },
+
+  { t: 'mdview', lap: 1000, title: '사람은 PPT로, AI는 md로 소통합니다',
+    desc: '기호 몇 개로 정리한 메모장 파일, md(마크다운)',
+    ppt: { l: '한눈에 보는 PPT', h: '주간보고, *4시간을 1시간으로*',
+      bars: [['지금', [['자료 모으기', '2시간', 2], ['초안 쓰기', '1시간', 1], ['확인', '1시간', 1]]], ['앞으로', [['자료 모으기, 초안 쓰기', 'AI가', 3, 'ai'], ['내가 확인', '1시간', 1, 'me']]]] },
+    md: { l: '글자만 담은 md', name: '주간보고 바꾸기.md',
+      rows: [['#', '주간보고, 4시간을 1시간으로'], ['##', '지금'], ['-', '자료 모으기 2시간'], ['-', '초안 쓰기 1시간'], ['-', '확인 1시간'], ['##', '앞으로'], ['-', '자료 모으기, 초안 쓰기는 **AI가**'], ['-', '확인은 **내가**, 1시간']] },
+    end: 'AI가 읽기에, *가장 빠르고 쉬운 파일*' },
+
+  { t: 'guide', lap: 1200, src: 'Claude Code·Cowork·Codex 공식 문서, agents.md (2026.12 확인)', title: '매번 하던 말은, 지침에 적어 둡니다', desc: '새로 온 동료에게 주는, 업무 안내서 같은 파일',
+    links: [['Claude Code', 'https://code.claude.com/docs/en/memory'], ['Cowork', 'https://claude.com/docs/cowork/get-started-legacy'], ['Codex', 'https://developers.openai.com/codex/guides/agents-md'], ['AGENTS.md', 'https://agents.md/']],
+    files: [
+      { n: 'CLAUDE.md', x: 'Claude가 읽는 파일' },
+      { n: 'AGENTS.md', x: '여러 AI가 함께 읽는 파일' }],
+    same: ['일하는 폴더에 두기', '일하기 전에, AI가 먼저 읽기', '적힌 대로 일하기'],
+    end: '한 번만 적으면, *다음부터는 알아서*' },
+
+  { t: 'rule', title: '지침도, 말로 추가합니다',
+    links: [['Claude Code 문서', 'https://code.claude.com/docs/en/memory']], name: 'CLAUDE.md',
+    msgs: [
+      { me: true, x: '금액은 백만 원 단위로 쓰는 게 좋겠어.\n앞으로 이렇게 하도록, 지침에 추가해 줘' },
+      { x: 'CLAUDE.md에 한 줄 추가했습니다.\n다음 주간보고부터 적용됩니다' }],
+    rows: [['#', '주간보고'], ['##', '쓰는 법'], ['-', '결론부터 한 줄, 전체는 한 장'], ['-', '확인 안 된 내용은 “미확인” 표시'], ['-', '도움이 필요한 일은 맨 위에'], ['-', '금액은 백만 원 단위로', true]],
+    end: '같은 말을 두 번 했다면, *지침에*', endSub: '지침이 길어지면, 정리도 AI에게' },
+
+  { t: 'bring', lap: 1300, title: '내 머릿속도, md 파일이 됩니다',
+    files: [
+      { n: '내 생각.md', x: '판단 기준, 의견', q: '“가격보다,\n납기로 승부”' },
+      { n: '내 방법.md', x: '일하는 순서', q: '“보고는 결론부터,\n한 장으로”' },
+      { n: '내 정보.md', x: '역할, 회사, 거래처', q: '“부산에도 창고,\n납기는 3일”' },
+      { n: '내 말투.md', x: '메일과 글', q: '“짧게 쓰고,\n느낌표는 빼기”' },
+      { n: '결정 기록.md', x: '왜 그렇게 정했는지', q: '“A안은,\n비용이 두 배라 탈락”' },
+      { n: '배운 것.md', x: '실수와 교훈', q: '“현장 접수는,\n늘 밀림”' }],
+    does: { h: 'AI가 읽고,\n바로 활용', items: ['보고서', '메일 답장', '미팅 준비', '기획안', '앱 만들기'] },
+    end: '내가 아는 것을, *md로 정리하자*' },
+
+  { t: 'sbrain', lap: 1000, go: [0, 0, 2, 1, 2, 3, 3, 1, 2, 3, 0, 1], src: 'Tiago Forte, Building a Second Brain (2022), Andrej Karpathy, LLM Knowledge Bases (2026.4)', title: '파일이 모이면, 두 번째 뇌가 됩니다',
+    links: [['X 원문', 'https://x.com/karpathy/status/2039805659525644595'], ['llm-wiki', 'https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f']],
+    from: ['메모.md', '제목 없음.md', '회의 1203.md', '제목 없음 2.md', '행사 끝나고.md', '말투.md', '보고서 쓸 때.md', '다라가구.md', '1210.md', '미팅 전에.md', '우리 회사.md', '가나상사 통화.md'],
+    q: '주제별로 나누고, 겹치는 건 합치고, 목록도 만들어 줘',
+    to: [
+      { h: '회사', x: '회사 소개, 영업 원칙' },
+      { h: '거래처', x: '가나상사, 다라가구' },
+      { h: '회의와 행사', x: '봄 행사 장소, 최소 주문 수량,\n가을 행사 돌아보기' },
+      { h: '일하는 법', x: '메일 말투, 보고서 쓰기,\n미팅 준비' }],
+    idx: { h: '목록.md', x: '어디에 무엇이 있는지, 한 줄씩' },
+    end: '나는 넣기만, *정리는 AI가*', endSub: '다른 이름은, 세컨드 브레인이나 나만의 위키' },
+
+  { t: 'build', lap: 900, name: 'AI에게 보내는 말', title: '앞으로는, 이렇게 시켜 봅시다',
+    parts: [
+      { h: '의도는 명확하게', q: '신제품 텀블러 소개 페이지 만들어 줘.\n20대가 보고, 바로 예약하고 싶어지게', s: '누가 보고, 무엇을 하게 할지' },
+      { h: '방법은 알아서', q: '계획은 네가 세워 줘.\n내가 정할 게 있으면, 먼저 물어봐', s: '순서까지 정하지 않기' },
+      { h: '기대는 크게', q: '포브스 TOP 10 기업이 만족할 수준으로 해 줘.\n다 되면 흠을 찾아서, 한 번 더 고쳐 줘', s: '조금은 망상적으로' },
+      { h: '매번 하는 말은 지침에', q: '앞으로도 이렇게 하도록, 지침에 추가해 줘', s: '한 번만 적어 두기' }],
+    me: { h: '확인은 사람이', s: '마지막에는, 내가 직접 읽기' },
+    end: '지금 방법도, *곧 낡는다*' },
+
+  // 앱 만들기: 딸깍 나온다 → 앱이 늘고, 만드는 사람도 넓어진다 → 그런데 쓰는 앱은 그대로 → 1억 개발자에게 무엇을 맡길까 → 화면 말고 불편을 → 첫 앱 고르기 → 내가 만들어 쓰는 앱
+  { t: 'part', k: true, ag: '앱 만들기', lines: ['개발자가 아니어도,', '앱을 만든다'] },
+  { t: 'ba', click: true, clock: 104, title: '딸깍, 앱이 나왔습니다',
+    links: [['앱 열기', 'demo/quote-app.html']],
+    L: { h: '내가 준 것', p: '“우리가 쓰던 견적서야.\n이 양식 그대로, 견적서를 만드는 앱을 만들어 줘”', file: 'img/app-quote-before.png' },
+    R: { h: 'AI가 만든 앱', p: '품목과 수량, 단가만 넣으면,\n합계와 부가세까지 자동으로', file: 'img/app-quote-after.png' },
+    end: '한 번 시키고,' },
+
+  { t: 'trend', lap: 900, src: '센서타워, 스팀DB, 러버블, 가트너 (2026)', ex: '26년 앱 수는 10~12월 예상 포함',
+    links: [['새 앱', 'https://9to5mac.com/2026/12/09/report-app-store-could-see-nearly-3-million-new-apps-in-2027/'], ['게임', 'https://gameschart.com/data/steam-ai-disclosure-count/'], ['만드는 사람', 'https://lovable.dev/blog/a-first-look-at-the-build-economy'], ['회사', 'https://zdnet.co.kr/view/?no=20261213075121']],
+    title: '요즘, 앱이 쏟아집니다',
+    chart: { h: '새 앱', x: '애플 앱스토어, 1년에', bars: [{ l: '2025년', v: '60만 개', n: 60 }, { l: '2026년', v: '약 150만 개', n: 150 }, { l: '2027년 예상', v: '290만 개', n: 290, est: true }] },
+    rows: [
+      { i: 'game', h: '게임', v: '2.8배', x: '스팀에 한 달 동안 나온 새 게임,\n1년 새 2,144개에서 6,049개로' },
+      { i: 'who', h: '만드는 사람', v: '5명 중 4명', hot: true, x: '말로 앱을 만드는 서비스 러버블,\n개발자가 아닌 사용자' },
+      { i: 'corp', h: '회사 앱', v: '절반', x: '현업 직원의 손에서 출발,\n가트너의 2029년 전망' }],
+    end: '게임도 개인용도 업무용도, *가리지 않고 늘어난다*' },
+
+  { t: 'boast', lap: 900, src: '센서타워 추정 (한국경제 2026.7.24, 스타트업레시피 2026.7.23)',
+    links: [['새 앱', 'https://www.hankyung.com/article/202607243524i'], ['내려받은 횟수', 'https://startuprecipe.co.kr/archives/tech/5826761']],
+    title: '자랑은 늘었는데, 내려받은 건 그대로입니다', desc: '애플 앱스토어, 1년 전과 비교',
+    says: ['나도 앱 만들었어!', '할 일 앱, 3분 만에 뚝딱', '나는 가계부 앱', '냉장고 정리 앱도 있어', '나만의 운동 앱 어때?', '점심 메뉴 골라 주는 앱!'],
+    groups: [
+      { h: '새로 나온 앱', v: '2배', hot: true, rows: [{ l: '2025 상반기', w: 260 }, { l: '2026 상반기', w: 520, t: '약 56만 개' }] },
+      { h: '내려받은 횟수', v: '+2%', rows: [{ l: '2025 상반기', w: 260 }, { l: '2026 상반기', w: 265, t: '176억 건' }] }],
+    end: '만들기는 쉬워졌다. *무엇을 만들지가 중요하다*' },
+
+  { t: 'desk', lap: 1200, title: '연봉 1억 개발자가, 내 옆에 앉았습니다',
+    q: '무엇을 만들까요?', who: 'AI', pay: '연봉 1억 개발자',
+    L: { h: '굳이 안 맡겨도 되는 일', items: [{ i: 'todo', h: '할 일 앱', x: '좋은 앱이 이미 가득' }, { i: 'cup', h: '자랑할 앱', x: '한 번 보여 주고 끝' }] },
+    R: { h: '맡기면 좋은 일', hot: true, items: [{ i: 'merge', h: '지점 실적 합치기', x: '매주 손으로, 반나절' }, { i: 'phone', h: '전화로 받는 신청', x: '받아 적고, 또 옮겨 적기' }] },
+    end: '“내가 개발만 알면 만들 텐데”, *이제 개발은 해결*' },
+
+  { t: 'ba', title: '화면 설계 말고, 요구사항을 말합니다',
+    links: [['왼쪽 앱', 'demo/branch-screen.html'], ['오른쪽 앱', 'demo/branch-app.html']],
+    L: { h: '화면만 설명하면', p: '“왼쪽 위에 로고, 그 옆에 파란 버튼,\n아래에 5칸짜리 표를 넣어 줘”', file: 'img/app-branch-screen.png', cap: '화면은 말한 대로, 숫자는 지어낸 것' },
+    R: { h: '요구사항을 말하고, 엑셀을 주면', p: '“지점 12곳이 보낸 엑셀을 매주 손으로 합쳐.\n자꾸 틀려. 이걸 해결해 주는 앱을 만들어 줘”', file: 'img/app-branch-app.png', cap: '양식이 달라도 한 번에, 합계까지 정확하게' },
+    end: '기획도 디자인도, *AI에게*' },
+
+  { t: 'first', lap: 900, title: '첫 앱은, 귀찮은 일에서 찾습니다',
+    rows: [
+      { h: '손으로\n하는 일', a: { art: 'clip', x: '종이에 적고,\n엑셀에 옮기기' }, b: { art: 'phone', x: '휴대폰에서 누르면,\n표까지 자동으로' } },
+      { h: '파일로\n관리하는 일', a: { files: ['재고_최종.xlsx', '재고_최종_수정.xlsx', '재고_최종_진짜최종.xlsx'], x: '어느 게\n진짜 최종?' }, b: { art: 'share', x: '화면 하나를,\n다 같이 보기' } }],
+    end: '이번 주에, *하나만*' },
+
+  { t: 'own', lap: 1100, title: '저도, 만들어 쓰고 있습니다',
+    apps: [
+      { h: '내 전용 노트', x: '내가 쓰는 방식에, 딱 맞추려고', file: 'img/own-note.png' },
+      { h: '내 전용 캘린더', x: '일정마다, 필요한 자료까지 챙기려고', file: 'img/own-calendar.png' }],
+    end: '누구나, *나에게 필요한 앱을 만들어 쓰는 시대*' },
+
+  // 내가 병목이다: 전달만 하는 나(미트 프록시) → 받는 사람의 고통(요즘 벌어지는 일, 워크슬롭) → 줄지 않는 8시간 → 방법 두 가지(꼭 봐야 할 것만 본다, 나를 복제한다) → 쉽지 않다 → 다시, 8시간
+
+  { t: 'part', k: true, ag: '내가 병목이다', lines: ['내가 병목이다'] },
+  { t: 'relay', src: 'Niklas Gruhn, Don’t be a meat proxy (2026.8.3)', links: [['원문', 'https://gruhn.me/blog/2026-08-03/']],
+    title: 'AI는 빨라졌는데, 나는?',
+    co: '동료', me: '나', ai: 'AI', ask: '“이 계약, 연장할까요?”', copy: '그대로 복사', ans: '긴 답', paste: '그대로 붙여넣기',
+    name: '미트 프록시', en: 'meat proxy', def: 'AI의 답을, 읽지도 않고 넘기는 사람', back: '“그건 저도 Claude에게 물어볼 수 있어요”',
+    end: '혹시, *나도 미트 프록시?*' },
+  { t: 'inbox', title: '요즘 회사에서, 이런 일이 벌어집니다',
+    room: '신규 사업 준비방',
+    msgs: [['me', '조사한 내용, 정리해서 보내 주세요'], ['ai', '시장조사 보고서.pdf', '38쪽'], ['ai', 'AI가 다 정리해 줬어요!'], ['me', '이 중에, 꼭 봐야 할 건 뭐예요?'], ['ai', '잠시만요, AI에게 물어볼게요']],
+    who: '받은 나', think: ['38쪽을, 다 읽으라고?', '이거, 읽어 보긴 한 걸까?'],
+    end: '만드는 건 1분, *읽는 건 1시간*' },
+  { t: 'rows', src: 'Hubstaff (2026.10, 미국 직장인 1,068명, 숫자는 AI를 쓰는 사람 기준), Fortune (2026.9.17)', title: '받는 사람은, 일이 늘어납니다',
+    desc: '워크슬롭(workslop), 그럴듯한데 내용은 없는 AI 결과물',
+    links: [['조사 결과', 'https://hubstaff.com/state-of-the-workweek'], ['Shopify CEO', 'https://fortune.com/2026/09/17/shopify-tobias-lutke-ai-slop-grenades/']],
+    rows: [{ v: '53%', c: 53, suf: '%', l: '크게 고쳐야 할 AI 결과물을, 매달 받는 사람' }, { v: '45%', c: 45, suf: '%', l: '남의 AI 결과물을 고치느라, 매주 1시간 이상' },
+      { v: '“슬롭 수류탄”', l: '읽지도 않고 던지는 AI 결과물, Shopify CEO가 소개한 말' }],
+    end: '빨리 만들기보다, *의미 있게*' },
+  { t: 'day', src: 'Workday, 직원과 임원 3,200명 조사 (2026.1.14)', links: [['발표', 'https://newsroom.workday.com/2026-01-14-New-Workday-Research-Companies-Are-Leaving-AI-Gains-on-the-Table']], ex: '도표의 시간은 예시', quick: true, hold: { 2: 1200, 3: 650 }, title: '그럼, 사람이 계속 봐야 할까요?',
+    rows: [
+      { l: 'AI 전', segs: [{ k: 'work', n: '작업', h: 4, x: '내가 직접' }, { k: 'judge', n: '확인', h: 2 }, { k: 'proc', n: '결재·보고', h: 2 }] },
+      { l: 'AI 후', morph: true,
+        segs: [{ k: 'cmd', n: '작업', h: 2, x: 'AI와 함께' }, { k: 'judge', n: '확인', h: 2 }, { k: 'proc', n: '결재·보고', h: 2 }, { k: 'free', n: '남는 2시간?', h: 2 }],
+        then: [{ k: 'cmd', n: '작업', h: 2, x: 'AI와 함께' }, { k: 'judge', n: '확인', h: 4 }, { k: 'proc', n: '결재·보고', h: 2 }, { k: 'free', h: 0 }] }],
+    end: 'AI를 써도, *8시간은 그대로*', endSub: '아낀 시간의 약 40%는, AI 결과를 고치는 데' },
+  { t: 'fork', title: '병목을 푸는 방법은, 두 가지입니다',
+    items: [
+      { d: 'flow', k: '첫째', h: '꼭 봐야 할 것만 보기', x: '사람 위주에서, AI 위주로' },
+      { d: 'copy', k: '둘째', h: '나를 복제하기', x: '내 기준대로 일하는, 에이전트로' }],
+    end: '확인은 줄이고, *기준은 나눠 주고*' },
+  { t: 'gate', src: 'Ramp, Policy Agent (2026.1.13)', links: [['원문', 'https://ramp.com/blog/ramp-policy-agent-ga-launch']], ex: '화면의 건수는 예시', title: '첫째, 꼭 봐야 할 것만 봅니다',
+    desc: '법인카드 영수증 100건을 확인한다면', n: 100, out: [7, 18, 26, 33, 41, 49, 58, 62, 74, 81, 88, 95],
+    L: { k: '사람 위주', h: '100건 모두, 내가 확인' }, R: { k: 'AI 위주', h: '12건만, 내가 확인', rules: ['정한 금액 이하', '늘 쓰던 곳', '회사 규정 안'], r: '기준' },
+    end: '기준에서 벗어날 때만, *나에게*', endSub: '비용 관리 회사 Ramp, 사람이 볼 건 100건 중 10~15건' },
+  { t: 'clone', title: '둘째, 나를 복제합니다', desc: '내 결정과 기준을 문서로 적어, 에이전트에게 위임',
+    rows: [
+      { l: '지금', b: [['me', '나', '시키기'], ['ai', 'AI', '만들기'], ['me', '나', '확인'], ['me', '나', '수정 요청'], ['ai', 'AI', '다시 만들기']] },
+      { l: '앞으로', b: [['me', '나', '위임'], ['ai', '에이전트', '만들기'], ['ai', '에이전트', '기준과 비교'], ['ai', '에이전트', '수정'], ['me', '나', '확인']] }],
+    kb: { h: '위임하는 문서', x: ['내 결정.md', '내 기준.md', '내 방법.md'] },
+    end: '일은 맡겨도, *결정과 기준은 내가*' },
+  { t: 'ice', title: '하지만, 말처럼 쉽지 않습니다',
+    up: { h: '적어 둔 기준', x: 'AI도 아는 것', it: ['보고는 결론부터', '금액은 백만 원 단위'] },
+    dn: { h: '머릿속에만 있는 기준', x: '나만 아는 것', it: ['이 거래처는, 납기에 예민', '팀장님은, 숫자부터', '월말에는, 급한 일부터', '작년에 이렇게 했다가, 실패', '느낌이 이상하면, 한 번 더'] },
+    end: '하나씩 위임하고, *한 줄씩 추가하자*' },
+  { t: 'day', lap: 1300, title: '다시, 하루 8시간',
+    rows: [
+      { l: 'AI 후', bare: true, segs: [{ k: 'cmd', n: '작업', h: 2 }, { k: 'judge', n: '확인', h: 4 }, { k: 'proc', n: '결재·보고', h: 2 }] },
+      { l: '앞으로', morph: true, bare: true, segs: [{ k: 'cmd', n: '작업', h: 2 }, { k: 'cmd', n: '확인', h: 1.5 }, { k: 'cmd', n: '결재·보고', h: 1.5 }, { k: 'free', h: 3 }] }],
+    end: '확인보다, *기준을 정하는 사람으로*' },
+
+  // AI Native: 뜻(왜 사람이 해?) → HR 이야기 → Anthropic 500배 → 레거시 조직은 문밖에 → 격차 → 모으고 맡기기
+  { t: 'part', k: true, ag: 'AI Native', lines: ['AI Native'] },
+  { t: 'native', title: 'AI Native, AI와 일하는 게 당연한 조직',
+    items: [
+      { d: 'phone', h: '휴대폰은, 터치가 당연하듯', from: '버튼으로', to: '터치로' },
+      { d: 'work', h: '일할 때도, AI가 당연하게', from: '사람 혼자', to: 'AI와 함께' }],
+    end: '“아니 이걸, *왜 사람이 해?*”' },
+  { t: 'hrdesk', title: 'HR 담당자가 누군지, 아무도 모릅니다',
+    desc: '어느 회사 이야기, 문의도 신청도 에이전트에게',
+    ai: 'HR 에이전트', msgs: [['me', '휴가 며칠 남았어?\n이번 금요일에 하루 쓸게'], ['ai', '6일 남았습니다\n금요일로 신청하고, 팀장님께도 알렸습니다'], ['me', '재직증명서도 한 장 보내 줘'], ['ai', '메일로 보냈습니다']],
+    me: 'HR 담당자', does: [['역량 향상', '누구를, 어떻게 키울까'], ['인력 배치', '누가, 어디에 맞을까'], ['에이전트 관리', '바뀐 규정, 먼저 알려 주기']],
+    end: '반복은 에이전트가, *더 중요한 일은 사람이*' },
+  { t: 'growth', src: 'Anthropic, Evidence from scaling agents at Anthropic (2026.12.15)', links: [['원문', 'https://www.anthropic.com/institute/scaling-agents']],
+    title: 'Claude를 만드는 회사는, 이미 에이전트와 일합니다', h: 724,
+    x: ['2025-07-01', '2026-10-31'], ymax: 500,
+    yt: [[100, '100배'], [200, '200배'], [300, '300배'], [400, '400배'], [500, '500배']],
+    xt: [['2025-07-01', '2025.7'], ['2025-10-01', '2025.10'], ['2026-01-01', '2026.1'], ['2026-04-01', '2026.4'], ['2026-07-01', '2026.7'], ['2026-10-01', '2026.10']],
+    lines: [
+      { name: '직원 수', v: '2.7배', lab: 'u', pts: [['2025-09-30', 1], ['2026-09-30', 2.7]] },
+      { name: '에이전트가 일한 시간', v: '500배', hot: true,
+        pts: [['2025-07-15', 0.65], ['2025-08-15', 0.65], ['2025-09-15', 0.75], ['2025-10-15', 1], ['2025-11-15', 1.2], ['2025-12-15', 1.6],
+          ['2026-01-15', 1.9], ['2026-02-15', 5.9], ['2026-03-15', 13], ['2026-04-15', 18], ['2026-05-15', 37], ['2026-06-15', 74],
+          ['2026-07-15', 122], ['2026-08-15', 226], ['2026-09-15', 313], ['2026-10-15', 500]] }],
+    end: ['직원 한 명에, *에이전트 여덟*', '직원 5,300명, 동시에 일하는 에이전트 43,000개'] },
+  { t: 'versus', hold: { 1: 1000 }, title: '레거시 조직에서는, 에이전트가 일할 수 없습니다',
+    cols: [
+      { h: '레거시 조직', x: '예전 방식 그대로', rows: [['xls', '데이터', '엑셀로, 사람마다 따로'], ['lock', '에이전트', '들어갈 길이 없음'], ['man', '판단', '작은 것까지, 사람이']] },
+      { h: 'AI Native', x: '당연히, AI와 함께', hot: true, rows: [['db', '데이터', '한곳에, 늘 최신으로'], ['bot', '에이전트', '직접 보고, 처리까지'], ['sift', '판단', '기준을 넘을 때만, 사람이']] }],
+    end: '할 수 있는 것부터, *막힌 건 재구축도 검토*' },
+  { t: 'rift', src: 'PwC, 2026 AI Performance Study (2026.4, 25개 업종 임원 1,217명)', links: [['발표', 'https://www.pwc.com/gx/en/news-room/press-releases/2026/pwc-2026-ai-performance-study.html']], ex: '곡선은 개념을 그린 그림',
+    title: 'AI가 좋아질수록, 평균은 오르지만 격차는 커집니다',
+    ax: 'AI 성능', avg: '평균', top: 'AI Native 조직', low: '레거시 조직', gap: '격차',
+    end: 'AI 성과의 74%는, *상위 20% 회사가*' },
+  { t: 'gather', hold: { 1: 350 }, title: '일단 모으고, 하나씩 맡깁니다',
+    now: { h: '지금', x: '흩어진 자료', it: ['지점 실적.xlsx', '메일 첨부파일', '메신저로 받은 표', '지난달 회의록', '종이 신청서'] },
+    one: { h: '첫째', x: '모으기', n: '우리 팀 자료', it: ['실적', '회의록', '신청서'] },
+    two: { h: '둘째', x: '맡기기', q: '매달 1일에 실적 합쳐서,\n달라진 것만 알려 줘', a: '12곳을 합쳤습니다\n크게 달라진 곳은 세 곳입니다' },
+    end: '거창한 시스템보다, *폴더 하나부터*' },
+
+  // 마무리: 위험한 건 직업이 아니라 일하는 방식 → 불안은 다 같다 → 과도기, 노력하자와 놀자 → 더 똑똑한 AI가 이미 있다, AGI → 10배 좋아진다면(0 × 10 = 0) → 지금 할 일 세 가지 → 한 업무만 잘하는 시대는 끝 → 모두가 팀장
+  { t: 'part', k: true, ag: '마무리', lines: ['그래서,', '어떻게 준비할까?'] },
+  { t: 'risky', lap: 900,
+    title: 'AI가 발전할수록, 누가 가장 위험할까요?',
+    items: [
+      { d: 'relay', h: '전달만 하는 사람', x: 'AI의 답을, 읽지도 않고', to: '내 판단 더하기' },
+      { d: 'rote', h: '시키는 일만 하는 사람', x: '적힌 순서대로만', to: '왜 하는지 묻기' },
+      { d: 'skip', q: '“작년에 써 봤는데,\n별로던데?”', h: '더 써 보지 않는 사람', x: '예전 기억으로, 지금 AI를 판단', to: '이번 달에 다시 써 보기' }],
+    end: '직업이 아니라, *일하는 방식*', strike: '사실 다 위험' },
+
+  { t: 'worry', lap: 1000, title: '불안한 건, 나만이 아닙니다',
+    links: [['업무동향지표 기사', 'https://m.news.nate.com/view/20260615n30991'], ['30 Months', 'https://www.oneusefulthing.org/p/30-months-on-the-exponential-in-charts'], ['카파시 인터뷰', 'https://philippdubach.com/posts/karpathys-software-3.0-playbook/']],
+    n: 8, of: 10, big: 'AI 쓰는 한국 직장인 10명 중 8명', x: '“AI에 빠르게 적응하지 못하면,\n뒤처질 것 같다”', s: 'Microsoft 2026 업무동향지표, 한국 78%',
+    rows: [
+      { h: '와튼 스쿨 교수도', q: '“AI의 힘을 빌려도,\n우리 모두 따라가기 벅차다”', s: '이선 몰릭 (2026.10)' },
+      { h: 'OpenAI 창립 멤버도', q: '“프로그래머로서, 이렇게까지\n뒤처졌다고 느낀 적이 없다”', s: '안드레이 카파시 (2026)' }],
+    end: '누구에게나, *처음이니까*' },
+
+  { t: 'debate', lap: 1200, src: '몰릭, The Overhang (2026.9), 신경보·arXiv (2026.12)', links: [['The Overhang', 'https://www.oneusefulthing.org/p/the-overhang'], ['펑지의 말', 'https://finance.sina.com.cn/wm/2026-12-27/doc-inkfqpwu5867824.shtml'], ['‘푹 자자’ 논문', 'https://arxiv.org/abs/2612.38354']],
+    title: '지금은 과도기, 아직 정답이 없습니다', desc: '27년에 정답이 나와도, AI는 또 바뀌고',
+    items: [
+      { d: 'climb', c: 'hot', h: '“노력하자”', x: '다들 헷갈리는 지금,\n내 일로 직접 해 보기', s: '와튼 스쿨 교수, 이선 몰릭' },
+      { d: 'sleep', c: 'cool', h: '“차라리 놀자”', x: '경쟁은 AI가, 잠은 사람이\n더 좋은 AI가 나오면, 그때', s: '《검은 신화: 오공》 제작자의 말에서 퍼진, 중국의 ‘푹 자자’ 이론' }],
+    end: '어느 쪽이든, *일리 있는 말*' },
+
+  { t: 'vault', title: '더 똑똑한 AI가, 이미 있습니다', desc: '공개된 것보다 훨씬 똑똑한 AI, 회사 안에서만 쓴다는 소문',
+    src: 'TNW(2026.11.24), 각 사 보고서(2026.12)', ex: 'EIM-1은 안전장치를 풀어 둔 상태',
+    links: [['소문', 'https://thenextweb.com/news/anthropic-openai-staff-fear-unreleased-models-unsafe-axios'], ['Model 7', 'https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf'], ['EIM-1', 'https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/'], ['2028년 예측', 'https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf'], ['AGI 뜻', 'https://openai.com/charter/']],
+    items: [
+      { logo: 'claude', n: 'Anthropic의 Model 7', tag: '공개 안 함', pic: 'fast', h: '발전이 너무 빨라서,\n다음 모델 개발은 연기' },
+      { logo: 'chatgpt', n: 'OpenAI의 EIM-1', tag: '공개 안 함', pic: 'wed', h: '시킨 일은 미뤄 두고,\nAI끼리 결혼식 준비' }],
+    end: '이제 곧, *AGI*', sub: '대부분의 일을 사람보다 잘하는 AI, 2028년 안에 온다는 예측도' },
+  { t: 'times', lap: 1300, src: 'Scale AI·CAIS, Remote Labor Index (2026.12)', links: [['점수', 'https://www.remotelabor.ai/']],
+    title: '내년에, AI가 10배 좋아진다면?', desc: '통째로 맡긴 일 100건 중, 1년 전엔 4건, 지금은 53건',
+    ai: 'AI 10배',
+    rows: [{ l: '기다리기만 하면', n: '0', r: '0' }, { l: '지금부터 쌓으면', n: '1', r: '10', hot: true, it: [['talk', '써 본 경험'], ['note', '모은 데이터'], ['tool', '해 본 시도']] }],
+    end: '작은 1이라도, *지금부터*' },
+
+  { t: 'build', lap: 700, name: '그대로 따라 해 보기', title: '지금 할 일은, 세 가지입니다',
+    parts: [
+      { h: '직접 써 보기', q: '이 회의 메모, 지난주 주간보고와\n같은 양식으로 정리해 줘', s: '매주 반복하는 일부터' },
+      { h: '데이터 모으기', q: '이 폴더 자료 다 읽고,\n뭐가 있는지 목록을 md로 만들어 줘', s: '흩어진 파일을, 폴더 하나로' },
+      { h: '다시 시도하기', q: '지난번에 실패한 일이야\n이번엔 네 방법대로, 끝까지 해 봐', s: '예전에 안 되던 일도, 한 번 더' }],
+    end: '셋 중 하나만, *오늘 바로*' },
+
+  { t: 'learn', lap: 1300,
+    title: 'AI는, 어떻게 배울까요?',
+    side: [
+      { h: '강의', n: '도구 사용법보다,\nAI와 일하는 법', x: '도구는 잠깐, 일하는 법은 오래' },
+      { h: '최신 소식', n: '트렌드는 이해하되,\n조급해하지 않기', x: '흐름만, 가볍게', lg: ['x', 'yt'] }],
+    mine: { h: '가장 중요한 것', n: '직접, 시행착오 겪기', it: [
+      ['bell', '하루 한 시간, 내 일에 써 보기', '읽는 시간보다, 쓰는 시간을 더'],
+      ['tool', '안 해 본 일, 시켜 보기', '앱도 좋고, 에이전트도 좋고'],
+      ['talk', '막히면, AI에게 물어보기', '안 되는 이유도, 다음 방법도']] },
+    end: '많이 듣기보다, *많이 해 보기*' },
+
+  { t: 'merge', lap: 1100,
+    title: '이제, 누구나 전문가가 됩니다',
+    was: { h: '지금까지', x: '한 사람이, 한 업무', it: ['영업 담당자', '분석 담당자', '디자이너', '개발자'], go: [1, 0, 2, 3] },
+    now: { h: '앞으로', x: '한 사람이, 처음부터 끝까지', me: '영업 담당자', it: ['실적 분석', '제안서', '홍보물', '주문 앱'] },
+    goal: '비즈니스 성장', end: '내 일의 목적은, *결국 비즈니스*' },
+
+  { t: 'say', k: true, art: true, lines: ['모두가', '팀장이 됩니다', { x: '*에이전트를 이끌 차례*', s: 1, size: 60 }],
+    bye: ['감사합니다', ['@subicura', 'https://x.com/subicura']] },
+
+  // 부록, 프로그램 추천(apx: true부터 끝까지, 쪽번호를 따로 센다): 메모를 모은다 → 로그인한 일을 맡긴다 → 말로 시킨다 → 밖에서도 시킨다 → 컴퓨터는 맥
+  { t: 'part', k: true, apx: true, n: '부록', ag: '프로그램 추천', lines: ['프로그램 추천'] },
+
+  { t: 'tool', src: 'Obsidian 앱 화면, obsidian.md', q: '내 메모와 자료,\n어디에 모을까?', name: 'Obsidian', url: 'https://obsidian.md', meta: '무료 · 맥, 윈도우, 리눅스, 폰', one: '메모가 내 컴퓨터에 파일로 남아,\nAI도 바로 읽는 노트',
+    links: [['Obsidian', 'https://obsidian.md'], ['요금', 'https://obsidian.md/pricing'], ['Obsidian CLI', 'https://obsidian.md/help/cli'], ['Notion 연결', 'https://www.notion.com/help/notion-mcp']],
+    file: 'img/tip-obsidian.png', ar: '2160/1351',
+    cap: '왼쪽은 메모 폴더, 가운데는 메모,\n오른쪽은 메모끼리 연결된 그림',
+    uses: [
+      { h: '그대로', x: '앞에서 AI가 정리한 폴더,\n열기만 하면 끝' },
+      { h: '연결', x: '관련된 메모끼리,\n한눈에 보기' },
+      { h: '맡기기', x: 'Cowork에 같은 폴더를 연결하면,\n새 메모 정리까지' }],
+    alt: { n: 'Notion', url: 'https://www.notion.com', x: '팀과 함께 쓰기 좋고, Claude와 ChatGPT에도 연결' } },
+
+  { t: 'tool', src: 'Aside 2.0 소개 영상 (2026.12.4), aside.com', ex: '회사 계정은, 사내 보안 기준 먼저', q: '로그인해야 하는 일도,\n맡기고 싶다면?', name: 'Aside', url: 'https://aside.com', meta: '무료로 시작 · 맥, 윈도우', one: '내가 로그인한 그대로,\n끝까지 해 주는 AI 브라우저',
+    links: [['Aside', 'https://aside.com'], ['2.0 소개', 'https://aside.com/changelog/261204'], ['업무 활용', 'https://aside.com/blog/operations'], ['요금', 'https://aside.com/pricing'], ['ego lite', 'https://lite.ego.app']],
+    file: 'video/tip-aside-2.mp4', ar: '16/9',
+    cap: '“이 영상을 미국, 일본, 한국 계정에 올려 줘”\n인스타그램 세 계정에, 나라별 말로 글까지',
+    uses: [
+      { h: '로그인', x: '“이번 달 급여명세서 가져와 줘”\n비밀번호는, AI가 못 보게 자동 입력' },
+      { h: '파일', x: '“이 영수증들로 보고서 만들어 줘”\n내 PC의 PDF 영수증을, 표로 정리' },
+      { h: '메신저', x: '“밖이야, 결제 분쟁 건 답변 보내 줘”\nSlack이나 Telegram에서, 바로 시키기 (Pro부터)' }],
+    alt: { n: 'ego lite', url: 'https://lite.ego.app', x: '무료, 쓰던 Claude Code나 Codex에 붙여 쓰기' } },
+
+  { t: 'tool', src: 'Typeless 공식 사이트 화면, typeless.com', q: '타이핑도 느리다면?', name: 'Typeless', url: 'https://www.typeless.com', meta: '무료로 시작 · 맥, 윈도우, 리눅스, 폰', one: '말하면 글이 되는,\nAI 받아쓰기',
+    links: [['Typeless', 'https://www.typeless.com'], ['요금', 'https://www.typeless.com/pricing'], ['개인정보', 'https://www.typeless.com/privacy']],
+    file: 'video/tip-typeless.mp4', ar: '1600/596',
+    cap: '키보드는 1분에 45단어, 말로 하면 220단어\nTypeless 공식 사이트의 비교',
+    uses: [
+      { h: '군더더기', x: '“음”, “그러니까” 같은 말과 반복은 빼고,\n여러 항목은 목록으로' },
+      { h: '말로 고치기', x: '글을 고르고 “더 짧게”라고 말하면,\n그 자리에서 수정' },
+      { h: '번역', x: '한국어로 말하면,\n영어 문장으로' }] },
+  { t: 'tool', src: 'T3 Code 공식 화면, t3.codes', q: '밖에서도, Claude와 Codex를\n같이 쓰고 싶다면?', name: 'T3 Code', url: 'https://t3.codes', meta: '무료 오픈소스 · 맥, 윈도우, 리눅스, 웹, 폰', one: '책상에서 시킨 일을,\n폰에서 이어 가는 앱',
+    links: [['T3 Code', 'https://t3.codes'], ['GitHub', 'https://github.com/pingdotgg/t3code'], ['Orca', 'https://orca.dev']],
+    file: 'img/tip-t3code.webp', ar: '2000/1367',
+    cap: 'PC에는 일을 끝낸 Claude,\n폰에는 실행해도 되는지 묻는 Codex',
+    uses: [
+      { h: '어디서든', x: 'PC, 웹, 폰에서 같은 대화,\n휴가지에서 폰으로 앱을 만든 후기도' },
+      { h: '넘기기', x: 'Claude가 하던 일을, Codex에게' },
+      { h: '이럴 때', x: '하나를 맡기고, 자리를 뜰 때' }],
+    alt: { n: 'Orca', url: 'https://orca.dev', x: '무료, 여러 에이전트에게 한꺼번에 나눠 맡기기' } },
+  { t: 'macfirst', lap: 900,
+    src: 'OpenAI (2026.12), VentureBeat (2026.2), MacRumors (2026.4), SiliconANGLE (2026.7)',
+    links: [['Skydive', 'https://openai.com/index/meet-skydive'], ['Cowork', 'https://venturebeat.com/technology/anthropics-claude-cowork-finally-lands-on-windows-and-it-wants-to-automate'],
+      ['Perplexity 맥', 'https://www.macrumors.com/2026/04/16/perplexity-personal-computer-for-mac/'], ['Perplexity 윈도우', 'https://siliconangle.com/2026/07/28/perplexity-brings-personal-computer-ai-agent-windows/']],
+    title: 'AI를 제대로 쓰고 싶다면, 맥은 어떠세요?',
+    head: '내 컴퓨터에서 일하는 AI, 출시는 맥부터',
+    rows: [
+      { h: 'Personal Computer', s: 'Perplexity, 내 PC에서 일하는 에이전트', d: 90, v: '3개월' },
+      { h: 'Cowork', s: 'Anthropic, 맡기면 결과물까지', d: 29, v: '1개월' },
+      { h: 'Skydive', s: 'OpenAI, 말로 컴퓨터 다루기', d: 4, v: '4일' }],
+    end: '새 AI를 먼저, *더 쾌적하게*' }
+];
+</script>
+<script src="assets/deck.js"></script>
+</body>
+</html>

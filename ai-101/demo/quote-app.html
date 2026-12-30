@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=850">
+<title>견적서</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: #dfe3e8; color: #111;
+    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 3.45mm; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* 화면 전용 도구 막대 */
+  .bar {
+    position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #b9c0c9;
+    font-size: 15px;
+  }
+  .bar div { width: 210mm; margin: 0 auto; padding: 10px 0; display: flex; gap: 8px; align-items: center; }
+  .bar span { margin-right: auto; color: #4d5661; }
+  .bar button, .add { background: #fff; border: 1px solid #8a939e; border-radius: 4px; padding: 7px 14px; }
+  .bar button:hover, .add:hover { background: #edf0f5; }
+  .bar .main { background: #111; border-color: #111; color: #fff; font-weight: 600; }
+  .bar .main:hover { background: #333; }
+  button:focus-visible { outline: 2px solid #1f5fbf; outline-offset: 2px; }
+
+  /* 용지 */
+  .sheet {
+    width: 210mm; min-height: 297mm; margin: 24px auto; padding: 18mm; background: #fff;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  h1 {
+    margin: 0; height: 17.8mm; line-height: 14mm; text-align: center;
+    font-size: 8.8mm; font-weight: 700; letter-spacing: .5em; text-indent: .5em;
+    word-spacing: -.25em; border-bottom: .9mm solid #111;
+  }
+  .top { display: flex; justify-content: space-between; margin-top: 6mm; }
+  .meta { width: 80mm; font-size: 3.6mm; line-height: 7.2mm; }
+  .line { display: flex; gap: 1mm; }
+  .line > b { font-weight: 400; white-space: nowrap; }
+  .to { display: flex; align-items: flex-end; gap: 1.3mm; margin-top: 7mm; font-size: 4.7mm; font-weight: 700; line-height: 8mm; }
+  .to > b { white-space: nowrap; }
+  .meta p { margin: .8mm 0 0; }
+
+  table { border-collapse: collapse; table-layout: fixed; }
+  th, td { border: .4mm solid #2b2b2b; padding: 0; }
+  th { background: #edf0f5; font-weight: 700; text-align: center; }
+  .party { width: 87.8mm; align-self: flex-start; }
+  .party th { width: 26mm; }
+  .party tr { height: 10.8mm; }
+
+  .grand {
+    display: flex; justify-content: space-between; align-items: center;
+    height: 11.8mm; margin: 7mm 0 5.2mm; padding: 0 3.8mm;
+    border: .6mm solid #111; font-size: 4.7mm; font-weight: 700;
+  }
+  .items { width: 174mm; }
+  .items tr { height: 8.23mm; break-inside: avoid; }
+  .items .num { text-align: right; white-space: nowrap; }
+  .items .c { text-align: center; }
+  .items .pad { padding: 0 2.2mm; }
+  .items .last { position: relative; }
+  .sums { break-inside: avoid; }
+  .sums tr:last-child { font-weight: 700; }
+  .notes { margin-top: 7mm; line-height: 6.5mm; break-inside: avoid; }
+
+  /* 입력칸: 뒤에 깔린 span이 크기를 잡고, 인쇄할 때는 span이 글자를 보여 준다 */
+  .f { display: grid; min-width: 0; }
+  .f > * {
+    grid-area: 1 / 1; min-width: 0; margin: 0; border: 0; padding: .6mm 2.2mm;
+    font: inherit; letter-spacing: inherit; text-align: inherit;
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal;
+  }
+  .f > span { visibility: hidden; min-height: 1lh; }
+  .f > textarea, .f > input {
+    width: 100%; height: 100%; color: inherit; background: transparent;
+    resize: none; overflow: hidden; border-radius: 0; -webkit-appearance: none; appearance: none;
+  }
+  .meta .f > *, .notes .f > * { padding: 0; }
+  .f > ::placeholder { color: #7c8590; opacity: 1; font-weight: 400; }
+  .f > textarea:hover, .f > input:hover, .date:hover { background: #f2f6fc; }
+  .f > textarea:focus, .f > input:focus, .date:focus-within { outline: .5mm solid #1f5fbf; background: #f2f6fc; }
+
+  .date { position: relative; }
+  .date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+  .del {
+    position: absolute; left: calc(100% + 1.5mm); top: 50%; transform: translateY(-50%);
+    width: 7mm; height: 7mm; padding: 0; border: 0; border-radius: 4px; background: none;
+    color: #6a737e; font-size: 4.5mm; line-height: 1;
+  }
+  .del:hover { background: #fbe9e7; color: #b3261e; }
+  .add { margin-top: 3mm; }
+
+  @media print {
+    body { background: #fff; }
+    .bar, .add, .del { display: none !important; }
+    .sheet { margin: 0; min-height: 0; }
+    .f > textarea, .f > input { display: none; }
+    .f > span { visibility: visible; }
+    .f.empty > span { visibility: hidden; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bar"><div>
+  <span id="status" role="status"></span>
+  <button type="button" id="new">새 견적서</button>
+  <button type="button" id="save" class="main">PDF로 저장</button>
+</div></div>
+
+<main class="sheet">
+  <h1>견 적 서</h1>
+
+  <section class="top">
+    <div class="meta">
+      <div class="line"><b>견적번호</b><div class="f" data-key="no" data-label="견적번호" data-ph="번호"></div></div>
+      <div class="line"><b>견적일자</b><div class="date"><span id="dateText"></span><input type="date" id="date" aria-label="견적일자"></div></div>
+      <div class="to"><div class="f" data-key="to" data-label="받는 곳" data-ph="받는 곳 입력"></div><b>귀중</b></div>
+      <p>아래와 같이 견적합니다.</p>
+    </div>
+    <table class="party">
+      <tr><th>상호</th><td><div class="f" data-key="company" data-label="상호"></div></td></tr>
+      <tr><th>등록번호</th><td><div class="f" data-key="regNo" data-label="등록번호"></div></td></tr>
+      <tr><th>주소</th><td><div class="f" data-key="address" data-label="주소"></div></td></tr>
+      <tr><th>담당</th><td><div class="f" data-key="contact" data-label="담당"></div></td></tr>
+    </table>
+  </section>
+
+  <div class="grand"><span>합계 금액 (부가세 포함)</span><span id="grand"></span></div>
+
+  <table class="items">
+    <colgroup>
+      <col style="width:11.8mm"><col style="width:40.2mm"><col style="width:49.8mm">
+      <col style="width:15.9mm"><col style="width:25.9mm"><col style="width:30.4mm">
+    </colgroup>
+    <thead><tr><th>번호</th><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th>금액</th></tr></thead>
+    <tbody id="rows"></tbody>
+    <tbody class="sums">
+      <tr><td colspan="5" class="num pad">공급가액</td><td class="num pad" id="supply"></td></tr>
+      <tr><td colspan="5" class="num pad">부가세 (10%)</td><td class="num pad" id="vat"></td></tr>
+      <tr><td colspan="5" class="num pad">합계</td><td class="num pad" id="total"></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="add" id="add">+ 품목 줄 추가</button>
+
+  <div class="notes"><div class="f" data-key="notes" data-label="견적 조건" data-multiline="1"></div></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const STORE = 'quote-app-v1';
+  const BASE_ROWS = 6;
+  const $ = id => document.getElementById(id);
+
+  // ---------- 데이터 ----------
+  const blankItem = () => ({ name: '', spec: '', qty: '', price: '' });
+  const blankItems = () => Array.from({ length: BASE_ROWS }, blankItem);
+  const today = () => {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  };
+  // 2026-12-21 → 2026-1221 (기존 견적번호 규칙)
+  const numberFor = date => { const [y, m, d] = date.split('-'); return `${y}-${m}${d}`; };
+
+  const defaults = () => ({
+    no: numberFor(today()), date: today(), to: '',
+    company: '다라가구', regNo: '000-00-00000',
+    address: '서울시 ○○구 ○○로 00', contact: '영업팀, 02-000-0000',
+    notes: '· 견적 유효기간: 견적일로부터 30일\n· 납기: 발주 후 14일 이내\n· 결제 조건: 납품 후 30일 이내 현금',
+    items: blankItems()
+  });
+
+  function load() {
+    const base = defaults();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE));
+      if (!saved || typeof saved !== 'object') return base;
+      for (const k of Object.keys(base)) {
+        if (k !== 'items' && typeof saved[k] === 'string') base[k] = saved[k];
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(base.date)) base.date = today();
+      if (Array.isArray(saved.items) && saved.items.length) {
+        base.items = saved.items.map(it => {
+          const row = blankItem();
+          for (const k of Object.keys(row)) if (it && typeof it[k] === 'string') row[k] = it[k];
+          return row;
+        });
+      }
+    } catch (e) { /* 저장된 내용이 없거나 읽을 수 없으면 기본값으로 시작 */ }
+    return base;
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(state));
+      $('status').textContent = '작성 내용은 이 브라우저에 자동 보관됩니다';
+    } catch (e) {
+      $('status').textContent = '자동 보관이 안 되는 환경입니다. 창을 닫기 전에 PDF로 저장하세요';
+    }
+  }
+
+  let state = load();
+
+  // ---------- 숫자 ----------
+  function cleanNumber(text, allowDecimal) {
+    const t = text.normalize('NFKC');
+    const minus = !allowDecimal && /^\s*[-\u2212]/.test(t) ? '-' : ''; // 단가는 할인용 음수 허용
+    const parts = t.replace(/[^\d.]/g, '').split('.');
+    let int = parts[0].slice(0, 12).replace(/^0+(?=\d)/, '');
+    let dec = '';
+    if (allowDecimal && parts.length > 1) {
+      dec = '.' + parts.slice(1).join('').slice(0, 2);
+      int = int || '0';
+    }
+    return minus + int + dec;
+  }
+  const commas = raw => {
+    const [int, dec] = raw.split('.');
+    return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (dec === undefined ? '' : '.' + dec);
+  };
+  const won = n => n.toLocaleString('ko-KR');
+
+  function amountOf(it) {
+    if (it.qty === '' || it.price === '' || it.price === '-') return null;
+    return Math.round(Number((Number(it.qty) * Number(it.price)).toPrecision(15)));
+  }
+
+  // 긴 숫자는 칸을 넘지 않게 글자를 줄인다
+  const shrink = (el, len, max) => { el.style.fontSize = len > max ? `${3.45 * max / len}mm` : ''; };
+
+  function recalc() {
+    let supply = 0;
+    state.items.forEach((it, i) => {
+      const amount = amountOf(it);
+      const cell = $('rows').rows[i].querySelector('.amount');
+      cell.textContent = amount === null ? '' : won(amount);
+      shrink(cell, cell.textContent.length, 13);
+      supply += amount || 0;
+    });
+    const vat = Math.trunc(supply / 10); // 원 미만 버림
+    const total = supply + vat;
+    for (const [id, n] of [['supply', supply], ['vat', vat], ['total', total]]) {
+      $(id).textContent = won(n);
+      shrink($(id), won(n).length, 13);
+    }
+    $('grand').textContent = '₩ ' + won(total);
+  }
+
+  function changed() {
+    recalc();
+    updateTitle();
+    persist();
+  }
+
+  // PDF 파일 이름은 문서 제목을 따른다
+  function updateTitle() {
+    document.title = ['견적서', state.to, state.no]
+      .map(s => s.replace(/[\\/:*?"<>|\s]+/g, ' ').trim()).filter(Boolean).join('_');
+  }
+
+  // ---------- 입력칸 ----------
+  function buildField(box, { value, label, ph = '', multiline = false, number = null, onChange, onEnter }) {
+    const mirror = document.createElement('span');
+    mirror.setAttribute('aria-hidden', 'true');
+    const input = document.createElement(number ? 'input' : 'textarea');
+    if (number) {
+      input.type = 'text';
+      input.size = 1;
+      input.inputMode = number === 'qty' ? 'decimal' : 'text';
+      input.autocomplete = 'off';
+    } else {
+      input.rows = 1;
+      input.cols = 1;
+      input.spellcheck = false;
+    }
+    input.setAttribute('aria-label', label);
+    input.placeholder = ph;
+    input.value = number ? commas(value) : value;
+
+    const sync = () => {
+      const v = input.value;
+      box.classList.toggle('empty', v === '');
+      // 마지막 줄바꿈도 높이에 잡히도록 폭 없는 문자를 붙인다
+      mirror.textContent = v === '' ? (ph || '\u200b') : (v.endsWith('\n') ? v + '\u200b' : v);
+      if (number) shrink(box, v.length, number === 'qty' ? 5 : 10);
+    };
+    const commit = () => {
+      if (number) {
+        const pos = input.selectionEnd ?? input.value.length;
+        let right = input.value.slice(pos).replace(/[^\d.]/g, '').length;
+        const raw = cleanNumber(input.value, number === 'qty');
+        const text = commas(raw);
+        if (text !== input.value) {
+          input.value = text;
+          let p = text.length;
+          while (right > 0 && p > 0) { p--; if (text[p] !== ',') right--; }
+          if (document.activeElement === input) input.setSelectionRange(p, p);
+        }
+        sync();
+        onChange(raw);
+      } else {
+        sync();
+        onChange(input.value);
+      }
+    };
+    input.addEventListener('input', e => { if (!(number && e.isComposing)) commit(); });
+    if (number) {
+      input.addEventListener('compositionend', () => setTimeout(commit));
+    }
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || multiline) return;
+      e.preventDefault();
+      if (onEnter) onEnter();
+    });
+    box.replaceChildren(mirror, input);
+    sync();
+    return input;
+  }
+
+  function renderFields() {
+    document.querySelectorAll('.f[data-key]').forEach(box => {
+      const key = box.dataset.key;
+      buildField(box, {
+        value: state[key], label: box.dataset.label,
+        ph: box.dataset.ph || (box.dataset.multiline ? '견적 조건 입력' : box.dataset.label + ' 입력'),
+        multiline: !!box.dataset.multiline,
+        onChange: v => { state[key] = v; changed(); }
+      });
+    });
+  }
+
+  function renderDate() {
+    const [y, m, d] = state.date.split('-').map(Number);
+    $('dateText').textContent = `${y}년 ${m}월 ${d}일`;
+    $('date').value = state.date;
+  }
+
+  const COLS = [
+    { key: 'name', label: '품목' },
+    { key: 'spec', label: '규격' },
+    { key: 'qty', label: '수량', number: 'qty', cls: 'c' },
+    { key: 'price', label: '단가', number: 'price', cls: 'num' }
+  ];
+
+  function renderRows() {
+    $('rows').replaceChildren(...state.items.map((it, i) => {
+      const tr = document.createElement('tr');
+      const no = document.createElement('td');
+      no.className = 'c';
+      no.textContent = i + 1;
+      tr.append(no);
+
+      for (const col of COLS) {
+        const td = document.createElement('td');
+        if (col.cls) td.className = col.cls;
+        const box = document.createElement('div');
+        box.className = 'f';
+        td.append(box);
+        tr.append(td);
+        const input = buildField(box, {
+          value: it[col.key], label: `${i + 1}번 ${col.label}`, number: col.number,
+          onChange: v => { it[col.key] = v; changed(); },
+          onEnter: () => {
+            if (i === state.items.length - 1) addRow();
+            focusCell(i + 1, col.key);
+          }
+        });
+        input.dataset.col = col.key;
+      }
+
+      const last = document.createElement('td');
+      last.className = 'num pad last';
+      const amount = document.createElement('span');
+      amount.className = 'amount';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '×';
+      del.title = '이 줄 삭제';
+      del.setAttribute('aria-label', `${i + 1}번 줄 삭제`);
+      del.addEventListener('click', () => removeRow(i));
+      last.append(amount, del);
+      tr.append(last);
+      return tr;
+    }));
+  }
+
+  const focusCell = (i, key) => $('rows').rows[i]?.querySelector(`[data-col="${key}"]`)?.focus();
+  const isFilled = it => Object.values(it).some(v => v.trim() !== '');
+
+  function addRow() {
+    state.items.push(blankItem());
+    renderRows();
+    changed();
+  }
+  function removeRow(i) {
+    if (isFilled(state.items[i]) && !confirm(`${i + 1}번 줄을 삭제할까요?`)) return;
+    state.items.splice(i, 1);
+    if (!state.items.length) state.items.push(blankItem());
+    renderRows();
+    changed();
+  }
+  function renderAll() {
+    renderFields();
+    renderDate();
+    renderRows();
+    changed();
+  }
+
+  // ---------- 버튼 ----------
+  $('add').addEventListener('click', () => {
+    addRow();
+    focusCell(state.items.length - 1, 'name');
+  });
+
+  $('date').addEventListener('click', e => {
+    try { e.target.showPicker(); } catch (err) { /* 지원하지 않으면 브라우저 기본 동작 */ }
+  });
+  $('date').addEventListener('change', e => {
+    const auto = state.no === numberFor(state.date);
+    state.date = e.target.value || today();
+    if (auto) state.no = numberFor(state.date); // 번호를 직접 고쳤다면 그대로 둔다
+    renderDate();
+    renderFields();
+    changed();
+  });
+
+  $('new').addEventListener('click', () => {
+    if ((state.to.trim() || state.items.some(isFilled)) &&
+        !confirm('받는 곳과 품목을 비우고 새로 쓸까요?\n우리 회사 정보와 견적 조건은 그대로 남습니다.')) return;
+    // 같은 날 두 번째 견적서부터는 2026-1221-2, -3 …
+    const base = numberFor(today());
+    let no = base;
+    if (state.no === base) no = base + '-2';
+    else if (state.no.startsWith(base + '-')) {
+      const n = Number(state.no.slice(base.length + 1));
+      if (Number.isInteger(n) && n > 0) no = `${base}-${n + 1}`;
+    }
+    state = { ...state, no, date: today(), to: '', items: blankItems() };
+    renderAll();
+    document.querySelector('[data-key="to"] textarea').focus();
+  });
+
+  $('save').addEventListener('click', () => {
+    const issues = [];
+    if (!state.to.trim()) issues.push('받는 곳이 비어 있습니다.');
+    if (!state.items.some(isFilled)) issues.push('품목이 없습니다.');
+    state.items.forEach((it, i) => {
+      if (!isFilled(it)) return;
+      const missing = [];
+      if (!it.name.trim()) missing.push('품목');
+      if (it.qty === '') missing.push('수량');
+      if (it.price === '' || it.price === '-') missing.push('단가');
+      if (missing.length) issues.push(`${i + 1}번 줄: ${missing.join(', ')} 없음`);
+    });
+    if (issues.length && !confirm(issues.join('\n') + '\n\n그래도 저장할까요?')) return;
+    window.print();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

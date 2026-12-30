@@ -6,6 +6,7 @@ https://subicura.com/slides/
 
 | 슬라이드 | 발표 |
 | --- | --- |
+| [AI Guide for Beginners](https://subicura.com/slides/ai-101/) | AI 초보자를 위한 안내, 2026. 12. 30 |
 | [Forbes TOP 10 수준으로 만들어 줘](https://subicura.com/slides/forbes-top-10/) | 에이전틱 코딩 교류회 MLL 제0회 모임, 2026. 12. 28 |
 
 ## 슬라이드 추가
